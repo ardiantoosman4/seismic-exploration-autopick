@@ -1,7 +1,7 @@
 # Project Status
 
-**Updated:** 2026-12-19 · **Active milestone:** M3, Vertical-slowness model selection (not
-started; first task: decide Q-001)
+**Updated:** 2026-12-19 · **Active milestone:** M3, Vertical-slowness model selection (next
+task: commit the M3 code, then the evidence run of `crossover`)
 
 This is the only file that records milestone progress and what has been validated. The
 milestones and phases follow Research Plan V5 §17, as changed by [R-002](docs/decisions/R-002-no-eikonal-no-synthetic-generation.md) (no eikonal
@@ -49,12 +49,17 @@ same commit as the work it describes.
     tests). This is not a milestone;
   - M1, Geometry validation: completed, approved by the owner on 2026-12-19
     ([report](docs/experiments/geometry_validation/README.md#results)).
-- **Now:** nothing in progress.
-- **Next:** M3, starting with Q-001. M1's results are input to it.
+- **Now:** M3. The [crossover design](docs/experiments/crossover/README.md) was approved on 2026-12-19. Its code is written
+  and unit-tested. A run from the uncommitted working tree passed the design's validity checks. It
+  is not evidence: only a run from a clean tree can be promoted
+  ([conventions.md](docs/architecture/conventions.md#evidence-promotion)).
+- **Next:** commit; run `crossover` from the clean tree; promote its evidence and write the
+  results into the report. The owner then decides Q-001 from them.
 - **Data on hand (local, not committed):** `data/synthetic/flat_two_layer_minimum_phase/`, one
   forward-modelling gather with closed-form reference first breaks (Q-002).
-- **Blocked:** accuracy metrics on non-flat and real gathers wait for reference first-break files
-  (Q-002).
+- **Blocked:** accuracy metrics on non-flat and real gathers, and the data part of M3, wait for
+  reference first-break files (Q-002). The one gather on hand is flat, so it cannot tell the
+  vertical-slowness models apart.
 
 ## Milestones
 
@@ -62,7 +67,7 @@ same commit as the work it describes.
 |---|---|---|---|---|---|
 | M1 | 1 Establish the physics | Geometry validation | Completed | [Report](docs/experiments/geometry_validation/README.md#results); tests (M1 block) | 2026-12-19 |
 | M2 | 1 Establish the physics | Eikonal simulation | Dropped ([R-002](docs/decisions/R-002-no-eikonal-no-synthetic-generation.md)) | — | 2026-12-19 |
-| M3 | 1 Establish the physics | Vertical-slowness model selection (C1/C2/C3) | Not started | — | 2026-12-19 |
+| M3 | 1 Establish the physics | Vertical-slowness model selection (C1/C2/C3) | In progress | M1 report (M3 block) | 2026-12-19 |
 | M4 | 2 Develop the picker | Dataset preparation | Not started | — | 2026-12-19 |
 | M5 | 2 Develop the picker | Single-trace onset detection | Not started | — | 2026-12-19 |
 | M6 | 2 Develop the picker | First-arrival preference | Not started | — | 2026-12-19 |
@@ -129,25 +134,35 @@ same commit as the work it describes.
 
 ### M3: Vertical-slowness model selection (C1/C2/C3)
 
-- **Status:** Not started.
+- **Status:** In progress.
 - **Objective:** find the simplest vertical-slowness model that predicts first-arrival increments
   across direct and refracted arrivals. Start with C1, then C2; use C3 only if both fail. This
   replaces V5's eikonal gradient analysis (R-002).
 - **Deliverables:** `kinematics/vertical_slowness.py`; the `crossover` experiment (kinematic
-  part); a research decision record that selects the model.
+  part); a research decision record that selects the model. The experiment's comparison is in
+  `evaluation/vertical_slowness_comparison.py`.
 - **Acceptance criteria:**
   - [ ] The way $\hat p_z$ is obtained without an eikonal solver is decided and recorded (Q-001).
-  - [ ] Analytic cases: the M1 comparison reports C1 and C2 residuals per regime, with the
-    crossover marked.
+  - [x] Analytic cases: the M1 comparison reports C1 and C2 residuals per regime, with the
+    crossover marked. Evidence: [geometry_validation results](docs/experiments/geometry_validation/README.md#results), run
+    `20261219-111619-baseline` (commit `e8265f0`). There, C1 is the best constant and C2 uses the
+    true regime values; `crossover` repeats this with estimated values.
   - [ ] Provided gathers with reference times: the residual between predicted and reference
-    increments is reported for C1 and C2, per branch.
+    increments is reported for C1 and C2, per branch. The only such gather is flat, where every
+    model predicts the same increments; a meaningful test needs non-flat gathers (Q-002).
   - [ ] The V5 §4.4 decision rule is applied, including "highly irregular gradient → reassess the
     local linear formulation". C3 is evaluated only if C1 and C2 fail.
   - [ ] The selected model is recorded as an R- decision, with links to the evidence.
-- **Experiments and docs:** `docs/experiments/crossover/`;
-  [kinematics.md](docs/research/kinematics.md).
-- **Evidence:** none yet.
-- **Outstanding issues:** the data part needs reference files (Q-002).
+- **Experiments and docs:** [crossover](docs/experiments/crossover/README.md) (design approved 2026-12-19; implemented, no
+  promoted run yet);
+  [kinematics.md §5](docs/research/kinematics.md#5-obtaining-the-vertical-slowness-without-an-eikonal-solver-options-for-q-001)
+  (the Q-001 options).
+- **Evidence:** the analytic criterion above. The code is tested in
+  `tests/test_vertical_slowness.py` and `tests/test_vertical_slowness_comparison.py`; the
+  comparison itself has no evidence yet.
+- **Outstanding issues:** the data part needs reference files (Q-002). On the one provided gather,
+  only the right branch can be assessed: the left branch ends 190 m from the shot, before the head
+  wave arrives first.
 
 ### M4: Dataset preparation
 
@@ -289,7 +304,7 @@ same commit as the work it describes.
 
 | ID | Question | Blocks | Resolved by |
 |---|---|---|---|
-| Q-001 | How to obtain $\hat p_z$ without an eikonal solver. The proposal in [kinematics.md](docs/research/kinematics.md) §5 derives it from each gather's direct-wave and refracted apparent slownesses. M1's results are available ([conclusions](docs/experiments/geometry_validation/README.md#conclusions-and-decisions)): $p_{z,r}$ is exact for the analytic model; $p_{z,d}=0$ fails on undulating ground. | M3 | The owner, in M3 |
+| Q-001 | How to obtain $\hat p_z$ without an eikonal solver. [kinematics.md §5](docs/research/kinematics.md#5-obtaining-the-vertical-slowness-without-an-eikonal-solver-options-for-q-001) sets out the options (C1, C2a, C2b; C3e held back), each estimated from the gather's own apparent slownesses; the `crossover` experiment compares them. M1's results are available ([conclusions](docs/experiments/geometry_validation/README.md#conclusions-and-decisions)): $p_{z,r}$ is exact for the analytic model; $p_{z,d}=0$ fails on undulating ground. | M3 | The owner, in M3 |
 | Q-002 | Reference first-break files for the provided gathers ([format](data/README.md#reference-first-break-times)). Flat synthetic models: forward-modelling-seismic writes `<gather>.firstbreaks.csv` with closed-form first arrivals (its D-016, provisional, 2026-12-19). Non-flat models wait for its Phase 11 travel-time solver. Real gathers: no source yet. | Accuracy metrics in M3 and M5–M11 on non-flat and real gathers | forward-modelling-seismic Phase 11 (non-flat synthetic); the owner (real) |
 | Q-003 | SEG-Y files with several shots: group traces by field record number | Real data (M11) | The owner, once the real-data format is known |
 | Q-004 | Which instant a reference time marks (the wavefront travel time, or the visible onset of the wavelet), and how the evaluation accounts for it. The forward-modelling files carry both: `first_break_ms` (kinematic) and `waveform_onset_ms`, whose measured lag is in that project's D-016. | Accuracy comparisons | The owner, with M4 |
@@ -309,9 +324,10 @@ same commit as the work it describes.
 
 | Date | Milestone | Change | Evidence |
 |---|---|---|---|
-| 2026-12-19 | M1 | Not started → In progress | This STATUS update; tests named in the M1 block |
-| 2026-12-19 | M1 | In progress → In progress: criteria met, awaiting review | [Report](docs/experiments/geometry_validation/README.md#results), run `20261219-111619-baseline` |
-| 2026-12-19 | M1 | In progress → Completed: approved by the owner in chat ("Approve M1") | [Report](docs/experiments/geometry_validation/README.md#results), commit `295ca26` |
 | 2026-12-19 | M2 | Not started → Dropped | [R-002](docs/decisions/R-002-no-eikonal-no-synthetic-generation.md) |
 | 2026-12-19 | M3 | Redefined: eikonal gradient analysis → vertical-slowness model selection without an eikonal solver | R-002 |
 | 2026-12-19 | M4 | Redefined: synthetic waveform generation → dataset preparation | R-002 |
+| 2026-12-19 | M1 | Not started → In progress | Commit `e8265f0`; tests named in the M1 block |
+| 2026-12-19 | M1 | In progress → In progress: criteria met, awaiting review | [Report](docs/experiments/geometry_validation/README.md#results), run `20261219-111619-baseline` |
+| 2026-12-19 | M1 | In progress → Completed: approved by the owner in chat ("Approve M1") | [Report](docs/experiments/geometry_validation/README.md#results), commit `295ca26` |
+| 2026-12-19 | M3 | Not started → In progress | Q-001 options and the `crossover` design (this update) |

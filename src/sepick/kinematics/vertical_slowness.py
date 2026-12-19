@@ -1,0 +1,133 @@
+"""Vertical-slowness models p̂_z(u) for the signed moveout (V5 §4.4; kinematics.md §5).
+
+The signed moveout predicts ΔT_j = p̄_x Δu_j + p̂_z(u_j) Δz_j (``signed_moveout``). The models here
+give p̂_z at each receiver j of a branch, from three parameters estimated from the branch's own
+apparent slownesses (kinematics.md §5.2): the top-layer velocity v1, the refractor velocity v2
+and the crossover u_c. With p_z,r = sqrt(1/v1² - 1/v2²), the refracted value (kinematics.md §2):
+
+- C1:  p̂_z = p_z,r on the whole branch;
+- C2a: p̂_z = 0 for u_j < u_c, p_z,r for u_j >= u_c;
+- C2b: p̂_z = (z_j - z_s) / (v1 D_j) for u_j < u_c, with D_j = sqrt(u_j² + (z_j - z_s)²) the
+  straight-ray distance from the source, and p_z,r for u_j >= u_c.
+
+Units: velocities in m/s, slownesses in s/m, u and z in m (u is the horizontal distance from the
+shot along the profile; z is positive up). C3e (kinematics.md §5.4) is held back by the crossover
+design and is not implemented.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import numpy as np
+from numpy.typing import ArrayLike, NDArray
+
+MODELS = ("C1", "C2a", "C2b")
+MAX_ITERATIONS = 20
+
+
+@dataclass(frozen=True)
+class SlownessParameters:
+    """The parameters every model draws from (kinematics.md §5.2)."""
+
+    v1: float
+    """Top-layer velocity (m/s)."""
+    v2: float
+    """Refractor velocity (m/s), greater than v1."""
+    u_crossover: float
+    """u_c: horizontal distance of the first receiver of the refracted regime (m)."""
+
+    def __post_init__(self) -> None:
+        if not (np.isfinite(self.v1) and np.isfinite(self.v2) and 0 < self.v1 < self.v2):
+            raise ValueError(
+                f"v1 = {self.v1} m/s and v2 = {self.v2} m/s: the models need 0 < v1 < v2."
+            )
+
+    @property
+    def pz_refracted(self) -> float:
+        """p_z,r = sqrt(1/v1² - 1/v2²) (s/m)."""
+        return pz_refracted(self.v1, self.v2)
+
+
+def pz_refracted(v1: float, v2: float) -> float:
+    """Vertical slowness of the head wave at a receiver, p_z,r = cos θc / v1 = sqrt(1/v1² - 1/v2²)
+    (s/m), for velocities in m/s (kinematics.md §2)."""
+    return float(np.sqrt(1.0 / v1**2 - 1.0 / v2**2))
+
+
+def _last_run_start(below: NDArray[np.bool_]) -> int | None:
+    """Index where the last run of True values starts; None if the last value is False."""
+    if below.size == 0 or not below[-1]:
+        return None
+    false = np.flatnonzero(~below)
+    return int(false[-1]) + 1 if false.size else 0
+
+
+def estimate_parameters(u: ArrayLike, px: ArrayLike) -> SlownessParameters:
+    """v1, v2 and u_c from the apparent slownesses p_x (s/m) of one branch, ordered outward by
+    the horizontal distance u (m). Receivers with a NaN p_x are ignored (kinematics.md §5.2):
+
+    - v1 = 1 / max p_x, since p_x <= 1/v1 in the top layer (equality for a horizontal ray);
+    - u_c = u at the start of the last run of receivers with p_x below (1/v1 + 1/v2) / 2;
+    - v2 = 1 / median of p_x from u_c outward.
+
+    u_c and v2 depend on each other: v2 starts from the farthest receiver's p_x, and the two are
+    updated in turn until u_c no longer changes. Raises ValueError when the farthest receivers
+    show no refracted regime (their p_x is not below the midpoint)."""
+    u_arr = np.asarray(u, dtype=np.float64)
+    px_arr = np.asarray(px, dtype=np.float64)
+    if u_arr.shape != px_arr.shape or u_arr.ndim != 1:
+        raise ValueError(f"u {u_arr.shape} and px {px_arr.shape} must be 1D, of equal length.")
+    finite = np.isfinite(px_arr)
+    u_f, px_f = u_arr[finite], px_arr[finite]
+    if u_f.size < 2:
+        raise ValueError("At least two receivers with a finite p_x are needed to estimate v1, v2.")
+
+    slowness_1 = float(px_f.max())
+    slowness_2 = float(px_f[-1])
+    start: int | None = None
+    for _ in range(MAX_ITERATIONS):
+        midpoint = 0.5 * (slowness_1 + slowness_2)
+        new_start = _last_run_start(px_f < midpoint)
+        if new_start is None:
+            raise ValueError(
+                "The branch shows no refracted regime: its farthest p_x "
+                f"({px_f[-1]:.4g} s/m) is not below the midpoint between 1/v1 and 1/v2 "
+                f"({midpoint:.4g} s/m). Use a longer branch, or one that reaches the head wave."
+            )
+        slowness_2 = float(np.median(px_f[new_start:]))
+        if new_start == start:
+            break
+        start = new_start
+    return SlownessParameters(
+        v1=1.0 / slowness_1, v2=1.0 / slowness_2, u_crossover=float(u_f[start])
+    )
+
+
+def vertical_slowness(
+    model: str,
+    u: ArrayLike,
+    z: ArrayLike,
+    source_z: float,
+    parameters: SlownessParameters,
+) -> NDArray[np.float64]:
+    """p̂_z (s/m) at each receiver of a branch, for model 'C1', 'C2a' or 'C2b' (module docstring).
+    u: horizontal distances from the shot (m, > 0); z: receiver elevations (m); source_z: source
+    elevation (m)."""
+    u_arr = np.asarray(u, dtype=np.float64)
+    z_arr = np.asarray(z, dtype=np.float64)
+    if u_arr.shape != z_arr.shape:
+        raise ValueError(f"u {u_arr.shape} and z {z_arr.shape} must have the same shape.")
+    pz_r = parameters.pz_refracted
+    refracted = u_arr >= parameters.u_crossover
+    if model == "C1":
+        return np.full(u_arr.shape, pz_r)
+    if model == "C2a":
+        return np.where(refracted, pz_r, 0.0)
+    if model == "C2b":
+        if np.any(u_arr <= 0):
+            raise ValueError("C2b needs u > 0: a receiver at the shot has no direct-ray direction.")
+        dz = z_arr - source_z
+        direct = dz / (parameters.v1 * np.hypot(u_arr, dz))
+        return np.where(refracted, pz_r, direct)
+    raise ValueError(f"Unknown vertical-slowness model {model!r}; expected one of {MODELS}.")

@@ -18,11 +18,12 @@ milestone.
 | | `likelihood/onset_persistence.py` | Normalized evidence, persistence, late-pick penalty (V5 §6) |
 | | `likelihood/signed_slant_stack.py`, `onset_combination.py` | Elevation-aware slant stack and coherence; the unary cost (V5 §6.3, §7) |
 | Kinematics | `kinematics/horizontal_moveout.py`, `arc_length_moveout.py`, `signed_moveout.py` | Predicted travel-time increments (V5 §4) |
-| | `kinematics/vertical_slowness.py` | $\hat p_z$ models C1 and C2 (C3 only if needed) |
+| | `kinematics/vertical_slowness.py` | $\hat p_z$ models C1, C2a and C2b, and their parameters estimated from a branch's $p_x$ (M3, [kinematics.md](../research/kinematics.md) §5; C3 only if needed) |
 | | `kinematics/analytic.py` | Closed-form reference times for validation only ([kinematics.md](../research/kinematics.md)) |
 | Inference | `inference/state_space.py`, `transitions.py`, `gap_bridging.py`, `viterbi.py`, `backtracking.py` | Generic minimum-cost DP over $(t,p_x)$ states with banded Huber transitions (V5 §8–§10) |
 | Picking | `picking/first_break.py`, `pick_validation.py` | Run the pipeline on a gather; apply the output rules, such as NULL for dead receivers |
 | Assessment | `evaluation/moveout_comparison.py` | Moveout increments against closed-form increments (M1, [kinematics.md](../research/kinematics.md) §3) |
+| | `evaluation/vertical_slowness_comparison.py` | The $\hat p_z$ models against closed-form and reference increments (M3, [crossover](../experiments/crossover/README.md)) |
 | | `evaluation/accuracy.py`, `coverage.py`, `shingling.py`, `topography.py`, `sensitivity.py`, `runtime.py` | V5 §14 metrics against reference times |
 | | `benchmarks/sta_lta.py`, `aic.py`, `slant_stack.py` | Baseline pickers (V5 §12); `unet/` later (R-003) |
 | Orchestration | `experiment.py`, `plotting.py` | Config loading, run folders, manifests, figures |

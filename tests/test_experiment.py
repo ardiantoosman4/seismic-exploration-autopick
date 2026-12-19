@@ -13,6 +13,8 @@ import yaml
 from sepick import experiment
 from sepick.experiment import (
     ConfigError,
+    CrossoverConfig,
+    GeometryValidationConfig,
     StrictModel,
     git_state,
     load_config,
@@ -20,6 +22,8 @@ from sepick.experiment import (
     start_run,
     to_plain,
 )
+
+EXPERIMENTS = Path(__file__).resolve().parents[1] / "experiments"
 
 
 class Small(StrictModel):
@@ -93,3 +97,12 @@ def test_run_folder_contents_and_no_overwrite(tmp_path: Path, monkeypatch) -> No
 
     with pytest.raises(FileExistsError, match="never overwrite"):
         start_run(tmp_path, "demo_experiment", config, "demo")
+
+
+def test_crossover_repeats_the_geometry_validation_scenarios() -> None:
+    m1 = load_config(EXPERIMENTS / "geometry_validation" / "config.yaml", GeometryValidationConfig)
+    m3 = load_config(EXPERIMENTS / "crossover" / "config.yaml", CrossoverConfig)
+    for name in ("model", "receivers", "source", "surfaces", "variations"):
+        assert getattr(m3, name) == getattr(m1, name), name
+    assert m3.adequacy_p95_ms == m1.adequacy_p95_ms
+    assert m3.provided_gather.segy == m1.provided_gather.segy

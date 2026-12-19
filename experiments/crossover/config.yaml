@@ -1,0 +1,47 @@
+# crossover: design approved 2026-12-19 (docs/experiments/crossover/README.md).
+# Units: m, m/s, ms. Elevations positive up. Positions are profile coordinates.
+# The scenarios repeat those of experiments/geometry_validation/config.yaml.
+label: baseline
+
+model:
+  v1: 1500.0
+  v2: 2500.0
+  refractor_z: -300.0
+
+receivers:
+  first: 0.0
+  last: 4000.0
+  spacing: 10.0
+
+source:
+  positions: [2000.0, 0.0]   # split spread, end-on
+  depth: 10.0
+
+surfaces:                    # V5 §13.2
+  A: {}
+  B1: {slope: 0.02, slope_origin: 2000.0}
+  B2: {slope: 0.05, slope_origin: 2000.0}
+  C1: {amplitude: 10.0, wavelength: 400.0}
+  C2: {amplitude: 20.0, wavelength: 200.0}
+  D:
+    features:
+      - {centre: 1500.0, height: 40.0, sigma: 60.0}
+      - {centre: 2700.0, height: -40.0, sigma: 60.0}
+
+variations:                  # one at a time from the baseline, on every surface
+  spacing_5m: {spacing: 5.0}
+  spacing_25m: {spacing: 25.0}
+  v2_2000: {v2: 2000.0}
+  v2_4000: {v2: 4000.0}
+  refractor_200m: {refractor_z: -200.0}
+
+adequacy_p95_ms: 0.25        # fit: p95 |r| per branch and regime
+flat_surface: A
+pass_fraction: 0.95          # estimated parameters, direct and refracted regimes
+robust_fraction: 0.90        # under each single perturbation
+velocity_perturbation: 0.05  # v1 and v2 times 0.95 and 1.05
+crossover_shift_receivers: 2 # u_c two receiver intervals nearer and farther
+
+provided_gather:             # forward-modelling-seismic examples/flat_two_layer_minimum_phase.yaml
+  segy: data/synthetic/flat_two_layer_minimum_phase/flat_two_layer_minimum_phase.sgy
+  reference: data/synthetic/flat_two_layer_minimum_phase/flat_two_layer_minimum_phase.firstbreaks.csv

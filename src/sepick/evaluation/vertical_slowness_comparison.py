@@ -1,0 +1,318 @@
+"""Vertical-slowness models against exact closed-form increments: the M3 crossover comparison.
+
+Carried out as approved in docs/experiments/crossover/README.md (kinematic part). For each pair of
+adjacent receivers j-1, j of a branch (times in s, slownesses in s/m, lengths in m):
+
+- exact increment ΔT_j = T_j - T_(j-1), from ``kinematics.analytic.first_arrivals``;
+- p̄_x = mean of the exact p_x at the two receivers;
+- predicted ΔT_j = p̄_x Δu_j + p̂_z(u_j) Δz_j, with p̂_z from ``kinematics.vertical_slowness``
+  (C1, C2a, C2b), for each parameter case: exact, estimated and perturbed;
+- residual r_j = predicted - exact.
+
+Usable pairs and regimes are those of the M1 comparison (``moveout_comparison``). The estimates
+use only receivers whose first arrival is exact: elsewhere the closed-form p_x is not the
+arrival's.
+
+Design step 6, the check on a provided gather, is at the end of the module.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, replace
+
+import numpy as np
+from numpy.typing import ArrayLike, NDArray
+
+from sepick.evaluation.moveout_comparison import REGIMES, pair_regime, residual_statistics
+from sepick.io.geometry import Branch
+from sepick.kinematics.analytic import FirstArrivals, TwoLayerModel, first_arrivals
+from sepick.kinematics.signed_moveout import adjacent_mean, signed_increment
+from sepick.kinematics.vertical_slowness import (
+    MODELS,
+    SlownessParameters,
+    estimate_parameters,
+    vertical_slowness,
+)
+
+PERTURBATIONS = ("v1_low", "v1_high", "v2_low", "v2_high", "uc_nearer", "uc_farther")
+CASES = ("exact", "estimated", *PERTURBATIONS)
+COUNTED_REGIMES = ("direct", "refracted")
+"""Regimes that decide whether a model passes; crossover pairs are reported only."""
+
+
+def perturbed_parameters(
+    estimated: SlownessParameters, velocity_fraction: float, crossover_shift_m: float
+) -> dict[str, SlownessParameters]:
+    """One change at a time from the estimate: v1 and v2 times (1 ∓ fraction), u_c moved
+    ``crossover_shift_m`` nearer the shot and farther from it."""
+    low, high = 1.0 - velocity_fraction, 1.0 + velocity_fraction
+    return {
+        "v1_low": replace(estimated, v1=estimated.v1 * low),
+        "v1_high": replace(estimated, v1=estimated.v1 * high),
+        "v2_low": replace(estimated, v2=estimated.v2 * low),
+        "v2_high": replace(estimated, v2=estimated.v2 * high),
+        "uc_nearer": replace(estimated, u_crossover=estimated.u_crossover - crossover_shift_m),
+        "uc_farther": replace(estimated, u_crossover=estimated.u_crossover + crossover_shift_m),
+    }
+
+
+@dataclass(frozen=True)
+class ModelComparison:
+    """The comparison for one branch. Per-pair arrays have length n - 1 (pair j-1, j)."""
+
+    branch: Branch
+    source_z: float
+    arrivals: FirstArrivals
+    exact_increment: NDArray[np.float64]
+    regime: NDArray[np.str_]
+    usable: NDArray[np.bool_]
+    parameters: dict[str, SlownessParameters]
+    """Parameters per case."""
+    pz_model: dict[str, dict[str, NDArray[np.float64]]]
+    """p̂_z at each receiver (s/m), per case and model."""
+    predicted: dict[str, dict[str, NDArray[np.float64]]]
+    """Predicted increment per pair (s), per case and model."""
+
+    def residual(self, case: str) -> dict[str, NDArray[np.float64]]:
+        """r_j = predicted - exact increment (s), per model, for one parameter case."""
+        return {m: p - self.exact_increment for m, p in self.predicted[case].items()}
+
+    def first_refracted_u(self) -> float:
+        """Horizontal distance of the first receiver with a refracted first arrival (m); NaN if
+        none."""
+        hits = np.flatnonzero(self.arrivals.refracted)
+        return float(self.branch.u[hits[0]]) if hits.size else float("nan")
+
+
+def compare_models(
+    branch: Branch,
+    source_z: float,
+    model: TwoLayerModel,
+    velocity_fraction: float,
+    crossover_shift_receivers: int,
+) -> ModelComparison:
+    """Predicted against exact increments for one branch, for every model and case (module
+    docstring). The u_c shift is ``crossover_shift_receivers`` times the median receiver interval
+    of the branch."""
+    arrivals = first_arrivals(branch.u, branch.z, source_z, model)
+    if not np.any(arrivals.refracted):
+        raise ValueError(f"The {branch.side} branch has no refracted first arrival to compare.")
+    exact = np.diff(arrivals.travel_time)
+    px_mean = adjacent_mean(arrivals.px)
+    estimated = estimate_parameters(branch.u, np.where(arrivals.exact, arrivals.px, np.nan))
+    spacing = float(np.median(branch.du))
+    exact_crossover = float(branch.u[np.flatnonzero(arrivals.refracted)[0]])
+    parameters = {
+        "exact": SlownessParameters(model.v1, model.v2, u_crossover=exact_crossover),
+        "estimated": estimated,
+        **perturbed_parameters(estimated, velocity_fraction, crossover_shift_receivers * spacing),
+    }
+    pz_model: dict[str, dict[str, NDArray[np.float64]]] = {}
+    predicted: dict[str, dict[str, NDArray[np.float64]]] = {}
+    for case, p in parameters.items():
+        pz_model[case] = {m: vertical_slowness(m, branch.u, branch.z, source_z, p) for m in MODELS}
+        predicted[case] = {
+            m: signed_increment(px_mean, branch.du, branch.dz, pz[1:])
+            for m, pz in pz_model[case].items()
+        }
+    return ModelComparison(
+        branch=branch,
+        source_z=source_z,
+        arrivals=arrivals,
+        exact_increment=exact,
+        regime=pair_regime(arrivals.refracted),
+        usable=arrivals.exact[:-1] & arrivals.exact[1:],
+        parameters=parameters,
+        pz_model=pz_model,
+        predicted=predicted,
+    )
+
+
+def parameter_record(parameters: SlownessParameters) -> dict[str, float]:
+    return {
+        "v1_m_per_s": parameters.v1,
+        "v2_m_per_s": parameters.v2,
+        "u_crossover_m": parameters.u_crossover,
+        "pz_refracted_s_per_m": parameters.pz_refracted,
+    }
+
+
+def estimate_errors(comparison: ModelComparison) -> dict[str, float]:
+    """Relative errors of the estimated v1 and v2, and the u_c error (m), against the exact case."""
+    exact, estimated = comparison.parameters["exact"], comparison.parameters["estimated"]
+    return {
+        "v1_relative": estimated.v1 / exact.v1 - 1.0,
+        "v2_relative": estimated.v2 / exact.v2 - 1.0,
+        "u_crossover_m": estimated.u_crossover - exact.u_crossover,
+    }
+
+
+def gradient_regularity(comparison: ModelComparison) -> dict[str, dict[str, float]]:
+    """For direct and refracted receivers with an exact first arrival: the range and standard
+    deviation of the exact p_z (s/m), and the number of sign changes along the branch (V5 §4.4,
+    "highly irregular gradient")."""
+    arrivals = comparison.arrivals
+    result = {}
+    for regime, selected in (("direct", ~arrivals.refracted), ("refracted", arrivals.refracted)):
+        pz = arrivals.pz[selected & arrivals.exact]
+        signs = np.sign(pz[pz != 0])
+        result[regime] = {
+            "n_receivers": int(pz.size),
+            "range_s_per_m": float(np.ptp(pz)) if pz.size else float("nan"),
+            "std_s_per_m": float(np.std(pz)) if pz.size else float("nan"),
+            "sign_changes": int(np.count_nonzero(np.diff(signs))),
+        }
+    return result
+
+
+def model_statistics(comparison: ModelComparison, threshold_ms: float) -> dict:
+    """Statistics per case, regime and model over usable pairs, with the parameters, the errors of
+    the estimate, the gradient regularity and the crossover."""
+    cases = {}
+    for case in CASES:
+        residual = comparison.residual(case)
+        cases[case] = {
+            regime: {
+                m: residual_statistics(
+                    r[comparison.usable & (comparison.regime == regime)], threshold_ms
+                )
+                for m, r in residual.items()
+            }
+            for regime in REGIMES
+        }
+    return {
+        "n_receivers": len(comparison.branch),
+        "n_pairs": int(comparison.usable.size),
+        "n_pairs_excluded": int(np.count_nonzero(~comparison.usable)),
+        "first_refracted_u_m": comparison.first_refracted_u(),
+        "parameters": {case: parameter_record(p) for case, p in comparison.parameters.items()},
+        "estimate_errors": estimate_errors(comparison),
+        "gradient_regularity": gradient_regularity(comparison),
+        "cases": cases,
+    }
+
+
+def c2b_exact_deviation(comparison: ModelComparison) -> float:
+    """Largest |p̂_z - p_z| (s/m) of C2b with exact parameters at receiver j of the usable direct
+    and refracted pairs, where p_z is the exact value at j (direct) or p_z,r (refracted). The
+    formulas are those of kinematics.md §2, so this must be 0 up to rounding."""
+    pz = comparison.pz_model["exact"]["C2b"][1:]
+    exact_pz = comparison.arrivals.pz[1:]
+    selected = comparison.usable & np.isin(comparison.regime, COUNTED_REGIMES)
+    deviation = np.abs(pz - exact_pz)[selected]
+    return float(deviation.max()) if deviation.size else 0.0
+
+
+def model_spread(comparison: ModelComparison) -> float:
+    """Largest difference between the models' predictions for any pair and case (s): 0 on a flat
+    surface, where Δz = 0."""
+    spread = 0.0
+    for predicted in comparison.predicted.values():
+        stacked = np.vstack(list(predicted.values()))
+        if stacked.shape[1]:
+            spread = max(spread, float(np.max(stacked.max(axis=0) - stacked.min(axis=0))))
+    return spread
+
+
+def summarise_model_fits(branch_stats: list[dict]) -> dict[str, dict[str, dict[str, dict]]]:
+    """For each case, regime and model, over branches that have usable pairs of that regime: how
+    many there are and in how many the model fits (95th percentile within the threshold)."""
+    summary: dict[str, dict[str, dict[str, dict]]] = {}
+    for case in CASES:
+        summary[case] = {}
+        for regime in REGIMES:
+            summary[case][regime] = {}
+            for m in MODELS:
+                entries = [s["cases"][case][regime][m] for s in branch_stats]
+                with_pairs = [e for e in entries if e["n_pairs"] > 0]
+                summary[case][regime][m] = {
+                    "branches": len(with_pairs),
+                    "fits": sum(1 for e in with_pairs if e["fits"]),
+                }
+    return summary
+
+
+def _fraction(entry: dict[str, int]) -> float:
+    return entry["fits"] / entry["branches"] if entry["branches"] else float("nan")
+
+
+def decide(summary: dict, pass_fraction: float, robust_fraction: float) -> dict:
+    """The design's decision rule. A model passes when, with estimated parameters, it fits at
+    least ``pass_fraction`` of the branches in each counted regime; it is robust when it fits at
+    least ``robust_fraction`` of them under every perturbation. The selected model is the first,
+    in the order of MODELS, that passes and is robust; None if no model does."""
+    models = {}
+    for m in MODELS:
+        estimated = {r: _fraction(summary["estimated"][r][m]) for r in COUNTED_REGIMES}
+        worst = {}
+        for r in COUNTED_REGIMES:
+            fractions = {case: _fraction(summary[case][r][m]) for case in PERTURBATIONS}
+            case = min(fractions, key=lambda c: fractions[c])
+            worst[r] = {"case": case, "fraction": fractions[case]}
+        models[m] = {
+            "estimated_fraction": estimated,
+            "worst_perturbation": worst,
+            "passes": all(f >= pass_fraction for f in estimated.values()),
+            "robust": all(w["fraction"] >= robust_fraction for w in worst.values()),
+        }
+    selected = next((m for m in MODELS if models[m]["passes"] and models[m]["robust"]), None)
+    return {
+        "pass_fraction": pass_fraction,
+        "robust_fraction": robust_fraction,
+        "models": models,
+        "selected": selected,
+    }
+
+
+# --- check on a provided gather (design step 6) -------------------------------------------------
+
+
+def central_difference_px(u: ArrayLike, t: ArrayLike) -> NDArray[np.float64]:
+    """p_x at each receiver (s/m) from times t (s) at horizontal distances u (m):
+    (t_(j+1) - t_(j-1)) / (u_(j+1) - u_(j-1)) inside the branch, one-sided at its two ends."""
+    u_arr = np.asarray(u, dtype=np.float64)
+    t_arr = np.asarray(t, dtype=np.float64)
+    if u_arr.shape != t_arr.shape or u_arr.size < 2:
+        raise ValueError("u and t must be 1D arrays of equal length, with at least 2 receivers.")
+    px = np.empty_like(t_arr)
+    px[0] = (t_arr[1] - t_arr[0]) / (u_arr[1] - u_arr[0])
+    px[-1] = (t_arr[-1] - t_arr[-2]) / (u_arr[-1] - u_arr[-2])
+    px[1:-1] = (t_arr[2:] - t_arr[:-2]) / (u_arr[2:] - u_arr[:-2])
+    return px
+
+
+def reference_branch_statistics(
+    branch: Branch, source_z: float, times_s: ArrayLike, threshold_ms: float
+) -> dict:
+    """Predicted against reference increments for one branch of a provided gather, per model,
+    with the parameters estimated from the reference times. ``times_s`` holds the reference time
+    of each receiver of the branch (NaN where there is none; those receivers are left out). The
+    regime of each receiver follows the estimated u_c."""
+    times = np.asarray(times_s, dtype=np.float64)
+    keep = np.isfinite(times)
+    u, z, t = branch.u[keep], branch.z[keep], times[keep]
+    px = central_difference_px(u, t)
+    parameters = estimate_parameters(u, px)
+    regime = pair_regime(u >= parameters.u_crossover)
+    reference_increment = np.diff(t)
+    px_mean, du, dz = adjacent_mean(px), np.diff(u), np.diff(z)
+    residual = {
+        m: signed_increment(px_mean, du, dz, vertical_slowness(m, u, z, source_z, parameters)[1:])
+        - reference_increment
+        for m in MODELS
+    }
+    stacked = np.vstack([residual[m] for m in MODELS])
+    return {
+        "n_receivers": int(keep.sum()),
+        "n_receivers_without_reference": int(np.count_nonzero(~keep)),
+        "parameters": parameter_record(parameters),
+        "model_spread_ms": float(np.max(np.ptp(stacked, axis=0))) * 1e3,
+        "all_pairs": {m: residual_statistics(r, threshold_ms) for m, r in residual.items()},
+        "regimes": {
+            regime_name: {
+                m: residual_statistics(r[regime == regime_name], threshold_ms)
+                for m, r in residual.items()
+            }
+            for regime_name in REGIMES
+        },
+    }

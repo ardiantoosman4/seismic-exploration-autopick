@@ -45,7 +45,7 @@ class StrictModel(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
 
-# --- geometry_validation (docs/experiments/geometry_validation/README.md) -----------------------
+# --- analytic scenarios, shared by geometry_validation and crossover ------------------------------
 
 
 class VelocityModelConfig(StrictModel):
@@ -85,6 +85,20 @@ class VariationConfig(StrictModel):
     refractor_z: float | None = None
 
 
+class AnalyticScenariosConfig(StrictModel):
+    """The closed-form scenarios: surfaces × (baseline + variations) × source positions."""
+
+    label: str = Field(pattern=r"^[A-Za-z0-9_-]+$")
+    model: VelocityModelConfig
+    receivers: ReceiverLineConfig
+    source: SourceConfig
+    surfaces: dict[str, SurfaceConfig] = Field(min_length=1)
+    variations: dict[str, VariationConfig] = Field(default_factory=dict)
+
+
+# --- geometry_validation (docs/experiments/geometry_validation/README.md) -----------------------
+
+
 class ProvidedGatherConfig(StrictModel):
     segy: str = Field(description="Path relative to the repository root, with '/'")
     reference: str = Field(description="Reference first-break file, same rule")
@@ -97,16 +111,28 @@ class ProvidedGatherConfig(StrictModel):
     source_z: float
 
 
-class GeometryValidationConfig(StrictModel):
-    label: str = Field(pattern=r"^[A-Za-z0-9_-]+$")
-    model: VelocityModelConfig
-    receivers: ReceiverLineConfig
-    source: SourceConfig
-    surfaces: dict[str, SurfaceConfig] = Field(min_length=1)
-    variations: dict[str, VariationConfig] = Field(default_factory=dict)
+class GeometryValidationConfig(AnalyticScenariosConfig):
     adequacy_p95_ms: float = Field(gt=0)
     flat_surface: str = Field(description="Surface whose formulations must agree exactly")
     provided_gather: ProvidedGatherConfig
+
+
+# --- crossover (docs/experiments/crossover/README.md) -------------------------------------------
+
+
+class ReferenceGatherConfig(StrictModel):
+    segy: str = Field(description="Path relative to the repository root, with '/'")
+    reference: str = Field(description="Reference first-break file, same rule")
+
+
+class CrossoverConfig(AnalyticScenariosConfig):
+    adequacy_p95_ms: float = Field(gt=0, description="A model fits when p95 |r| <= this (ms)")
+    flat_surface: str = Field(description="Surface on which the models must agree exactly")
+    pass_fraction: float = Field(gt=0, le=1, description="Share of branches to pass")
+    robust_fraction: float = Field(gt=0, le=1, description="Share under each perturbation")
+    velocity_perturbation: float = Field(gt=0, lt=1, description="v1, v2 times (1 ∓ this)")
+    crossover_shift_receivers: int = Field(ge=1, description="u_c moved by this many intervals")
+    provided_gather: ReferenceGatherConfig
 
 
 # --- config files -------------------------------------------------------------------------------
