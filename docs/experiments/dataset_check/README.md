@@ -1,6 +1,6 @@
 # dataset_check
 
-**Milestone:** M4 · **Status:** Designed · **Design approved by owner:** 2026-12-19, including
+**Milestone:** M4 · **Status:** Reported · **Design approved by owner:** 2026-12-19, including
 the four design choices listed under *Method*
 
 ## Objective
@@ -149,4 +149,56 @@ and wavelet. No figures.
 
 ## Results
 
-None yet.
+**Evidence:** run [`20261219-133739-baseline`](evidence/20261219-133739-baseline/), from commit `51b7726` with a clean working
+tree (macOS). Every number below is in its `metrics.json`. It covers the three gathers of
+`data/catalog.yaml`, the minimum-phase `topo_dip_undulating` included (design choice 4).
+
+**Checks**
+
+| Check | Result |
+|---|---|
+| Both hashes of every gather equal the catalogue's | passed, 3 of 3 |
+| Every gather reads through `io/segy_reader.py` | passed, 3 of 3 |
+| No reference row names a trace outside its gather | passed, 3 of 3 |
+
+**Per gather**
+
+| Gather | Split | Scenario | Wavelet | Primary reference column | Traces (live) | Samples, interval, first sample | Reference format | Traces with a time |
+|---|---|---|---|---|---|---|---|---|
+| `flat_two_layer_minimum_phase` | development | flat | minimum phase | `first_break_ms` | 201 (201) | 1581, 1 ms, −80 ms | 1 | 201 |
+| `topo_dip_undulating` | development | undulating | zero phase | none: both reported | 201 (201) | 1701, 1 ms, −100 ms | 2, with slowness and path | 201 |
+| `topo_dip_undulating_minimum_phase` | development | undulating | minimum phase | `first_break_ms` | 201 (201) | 1701, 1 ms, −100 ms | 2, with slowness and path | 201 |
+
+- **Mismatches:** none, of any kind, in any gather.
+- **Degradations:** none. Every gather is a clean export without dead traces.
+- **The two hashes of `flat_two_layer_minimum_phase` and `topo_dip_undulating`** equal those in
+  the manifest of `crossover` run `20261219-131728-amendment2`. M3 used these same files.
+
+**Against the expectations**
+
+1. **Met.** Both gathers that were on hand when the design was approved read, with 201 live
+   traces each and no dead traces. So does the minimum-phase gather that arrived later.
+2. **Met.** Every reference file has one row per trace, a time on every trace, and no row
+   outside its gather.
+
+## Conclusions and decisions
+
+- **Every M4 criterion is met** for the three gathers on hand:
+  - they are catalogued with their hashes;
+  - their reference files join without a mismatch;
+  - their splits and labels are recorded.
+
+  The guard against test gathers is the unit test `test_no_experiment_names_a_test_gather_before_m9`
+  (`tests/test_catalog.py`). The catalogue has no test gather yet ([R-008](../../decisions/R-008-dataset-splits.md)).
+- **Accuracy can be scored on two of the gathers** (R-007): the two minimum-phase ones, one flat and
+  one undulating.
+- **Gaps that M4 records but does not close:**
+  - no gather has noise or dead receivers. M5 reports errors "per noise level", and M8 and the
+    dead-receiver experiment need dead traces. Forward-modelling-seismic can export such
+    processed copies ([data/README.md](../../../data/README.md#example-use-a-gather-from-forward-modelling-seismic));
+  - no validation or test models exist yet (Q-007);
+  - no real gathers exist yet (Q-002).
+
+## Deviations from the design
+
+None.

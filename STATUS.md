@@ -1,7 +1,7 @@
 # Project Status
 
-**Updated:** 2026-12-19 · **Active milestone:** M4, Dataset preparation (next task: build and run
-`dataset_check`)
+**Updated:** 2026-12-19 · **Active milestone:** M5, Single-trace onset detection (next task: its
+design, for the owner's approval)
 
 This is the only file that records milestone progress and what has been validated. The
 milestones and phases follow Research Plan V5 §17, as changed by [R-002](docs/decisions/R-002-no-eikonal-no-synthetic-generation.md) (no eikonal
@@ -50,7 +50,9 @@ same commit as the work it describes.
   - M1, Geometry validation: completed, approved by the owner on 2026-12-19
     ([report](docs/experiments/geometry_validation/README.md#results));
   - M3, Vertical-slowness model selection: completed, approved by the owner on 2026-12-19
-    ([R-006](docs/decisions/R-006-vertical-slowness-model-c3b.md): C3b).
+    ([R-006](docs/decisions/R-006-vertical-slowness-model-c3b.md): C3b);
+  - M4, Dataset preparation: completed, approved by the owner on 2026-12-19
+    ([dataset_check results](docs/experiments/dataset_check/README.md#results); three development gathers catalogued).
 - **M3 in brief:** the first `crossover` run ([report](docs/experiments/crossover/README.md#results)) selected no model. The owner
   then decided [amendment 1](docs/experiments/crossover/README.md#amendment-1-candidate-c3b-and-robustness-on-direct-pairs) ([R-004](docs/decisions/R-004-crossover-amendment-c3b.md)): candidate C3b, which averages C2b's
   $\hat p_z$ over each pair (V5 §4.4, Model C3), and robustness judged on direct pairs. Its
@@ -63,19 +65,26 @@ same commit as the work it describes.
   regime of both branches. The owner accepted
   [R-006](docs/decisions/R-006-vertical-slowness-model-c3b.md): the vertical-slowness model is C3b.
 - **Decided for accuracy scoring** ([R-007](docs/decisions/R-007-reference-instant-minimum-phase.md), Q-004): picks are scored against the
-  kinematic `first_break_ms`, on gathers made with a minimum-phase wavelet. A minimum-phase
-  version of `topo_dip_undulating` is requested from forward-modelling-seismic.
-- **Now:** M4, Dataset preparation. The owner approved the [`dataset_check` design](docs/experiments/dataset_check/README.md),
+  kinematic `first_break_ms`, on gathers made with a minimum-phase wavelet. Forward-modelling-seismic
+  made a minimum-phase version of `topo_dip_undulating`, which M4 catalogued.
+- **M4 in brief:** the owner approved the [`dataset_check` design](docs/experiments/dataset_check/README.md),
   and with it [R-008](docs/decisions/R-008-dataset-splits.md): every gather on hand is in the development split, and gathers of
-  one model share a split. Next: build the catalogue and the join, then run `dataset_check`.
-- **Next:** M5, Single-trace onset detection, the first picker, scored against the reference
-  files.
+  one model share a split. Its promoted run `20261219-133739-baseline`
+  ([results](docs/experiments/dataset_check/README.md#results)) checks the three catalogued gathers: every hash matches, every
+  gather reads, and every reference file joins without a mismatch. Every M4 criterion now links
+  to evidence.
+- **Now:** M5, Single-trace onset detection: the first picker, scored against the reference
+  files. Its design comes first, for the owner's approval.
 - **Data on hand (local, not committed):**
   - `data/synthetic/flat_two_layer_minimum_phase/`, a flat forward-modelling gather with
     closed-form reference first breaks;
   - `data/synthetic/topo_dip_undulating/`, a non-flat one with reference first breaks from the
     forward-modelling Phase 11 solver, with the slowness and path columns of its format 2
-    (commit `800814c`).
+    (commit `800814c`);
+  - `data/synthetic/topo_dip_undulating_minimum_phase/`, the same model with a minimum-phase
+    wavelet (R-007), from forward-modelling run `topo_dip_undulating_minimum_phase-20261219-132758`.
+
+  All three are registered in [`data/catalog.yaml`](data/catalog.yaml), with their hashes.
 - **Blocked:** accuracy metrics on real gathers wait for reference first-break files (Q-002).
 
 ## Milestones
@@ -85,7 +94,7 @@ same commit as the work it describes.
 | M1 | 1 Establish the physics | Geometry validation | Completed | [Report](docs/experiments/geometry_validation/README.md#results); tests (M1 block) | 2026-12-19 |
 | M2 | 1 Establish the physics | Eikonal simulation | Dropped ([R-002](docs/decisions/R-002-no-eikonal-no-synthetic-generation.md)) | — | 2026-12-19 |
 | M3 | 1 Establish the physics | Vertical-slowness model selection (C1/C2/C3) | Completed | [crossover report](docs/experiments/crossover/README.md#results); [R-006](docs/decisions/R-006-vertical-slowness-model-c3b.md) | 2026-12-19 |
-| M4 | 2 Develop the picker | Dataset preparation | In progress | [dataset_check design](docs/experiments/dataset_check/README.md) | 2026-12-19 |
+| M4 | 2 Develop the picker | Dataset preparation | Completed | [dataset_check results](docs/experiments/dataset_check/README.md#results) | 2026-12-19 |
 | M5 | 2 Develop the picker | Single-trace onset detection | Not started | — | 2026-12-19 |
 | M6 | 2 Develop the picker | First-arrival preference | Not started | — | 2026-12-19 |
 | M7 | 2 Develop the picker | Elevation-aware slant stack | Not started | — | 2026-12-19 |
@@ -206,7 +215,7 @@ same commit as the work it describes.
 
 ### M4: Dataset preparation
 
-- **Status:** In progress.
+- **Status:** Completed. The owner approved it in chat on 2026-12-19.
 - **Objective:** register the provided SEG-Y gathers, so that every experiment states exactly
   which data it used. This replaces synthetic waveform generation (R-002).
 - **Deliverables:**
@@ -215,16 +224,28 @@ same commit as the work it describes.
   - `io/picks.py`: the reference-file reader exists since M1; M4 adds the join to a gather's
     traces and the mismatch report.
 - **Acceptance criteria:**
-  - [ ] Every catalogued gather reads through `io/segy_reader.py`, and its hash is recorded.
-  - [ ] Reference files in the [data/README.md](data/README.md) format are read and joined to
-    traces by `shot_id` and `receiver_id`. Mismatches are reported.
-  - [ ] Every gather is assigned to the development, validation or test split (V5 §11.4). Test
-    gathers are not used before M9.
-  - [ ] Every gather is labelled with its V5 §13.2 surface scenario (flat, slope, undulating,
-    ridge and valley) and any degradations (noise, dead receivers).
-- **Experiments and docs:** [dataset_check](docs/experiments/dataset_check/README.md) (design approved 2026-12-19);
+  - [x] Every catalogued gather reads through `io/segy_reader.py`, and its hash is recorded.
+    Evidence: [dataset_check results](docs/experiments/dataset_check/README.md#results), run [`20261219-133739-baseline`](docs/experiments/dataset_check/evidence/20261219-133739-baseline/)
+    (commit `51b7726`): 3 of 3 gathers read, and both hashes of each match the catalogue.
+  - [x] Reference files in the [data/README.md](data/README.md) format are read and joined to
+    traces by `shot_id` and `receiver_id`. Mismatches are reported. Evidence: `join_reference`
+    (`io/picks.py`), tested in `tests/test_picks.py` for each kind of mismatch; the same run
+    joins all three reference files with no mismatch (commit `51b7726`).
+  - [x] Every gather is assigned to the development, validation or test split (V5 §11.4). Test
+    gathers are not used before M9. Evidence: [`data/catalog.yaml`](data/catalog.yaml), validated by
+    `tests/test_catalog.py`; every gather is in development ([R-008](docs/decisions/R-008-dataset-splits.md)). The test
+    `test_no_experiment_names_a_test_gather_before_m9` guards the rule (commit `51b7726`).
+  - [x] Every gather is labelled with its V5 §13.2 surface scenario (flat, slope, undulating,
+    ridge and valley) and any degradations (noise, dead receivers). Evidence: the catalogue and
+    the same run's per-gather labels: one flat and two undulating gathers, none degraded.
+- **Experiments and docs:** [dataset_check](docs/experiments/dataset_check/README.md) (design approved 2026-12-19; reported);
   [R-008](docs/decisions/R-008-dataset-splits.md) (splits).
-- **Evidence:** none yet.
+- **Evidence:** run [`20261219-133739-baseline`](docs/experiments/dataset_check/evidence/20261219-133739-baseline/) (commit `51b7726`, clean tree); the
+  tests in `tests/test_picks.py` and `tests/test_catalog.py`.
+- **Outstanding issues:**
+  - no catalogued gather has noise or dead receivers, which M5 (errors per noise level), M8 and
+    the dead-receiver experiment need;
+  - validation and test models (Q-007); real gathers (Q-002).
 
 ### M5: Single-trace onset detection
 
@@ -380,3 +401,5 @@ same commit as the work it describes.
 | 2026-12-19 | M3 | In progress → In progress: criteria met, awaiting review | [R-006](docs/decisions/R-006-vertical-slowness-model-c3b.md); run `20261219-131728-amendment2` (commit `d2aa293`) |
 | 2026-12-19 | M3 | In progress → Completed: approved by the owner in chat ("Approve M3") | [R-006](docs/decisions/R-006-vertical-slowness-model-c3b.md); [crossover report](docs/experiments/crossover/README.md#results-of-amendment-2) |
 | 2026-12-19 | M4 | Not started → In progress | The [`dataset_check` design](docs/experiments/dataset_check/README.md) (this update) |
+| 2026-12-19 | M4 | In progress → In progress: criteria met, awaiting review | [dataset_check results](docs/experiments/dataset_check/README.md#results), run `20261219-133739-baseline` (commit `51b7726`) |
+| 2026-12-19 | M4 | In progress → Completed: approved by the owner in chat ("Approve M4") | [dataset_check results](docs/experiments/dataset_check/README.md#results), commit `51b7726` |
