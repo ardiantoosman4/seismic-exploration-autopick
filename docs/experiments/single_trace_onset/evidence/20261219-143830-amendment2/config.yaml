@@ -1,0 +1,59 @@
+label: amendment2
+catalog: data/catalog.yaml
+picker: configs/baseline.yaml
+tolerance_ms: 5.0
+offset_band_m: 300.0
+bandpass_variant:
+  low_hz: 2.0
+  high_hz: 40.0
+  order: 4
+group_delay_frequency_hz: 12.0
+filter_picker:
+  filter_window_s: 0.256
+  longterm_window_s: 0.07
+  t_up_s: 0.04
+  threshold_1: 5.0
+  threshold_2: 3.0
+gathers:
+- id: flat_two_layer_minimum_phase
+  known_dead_receivers: []
+- id: topo_dip_undulating_minimum_phase
+  known_dead_receivers: []
+- id: topo_dip_undulating
+  known_dead_receivers: []
+- id: flat_two_layer_minimum_phase_snr20
+  known_dead_receivers: []
+- id: flat_two_layer_minimum_phase_snr10
+  known_dead_receivers: []
+- id: flat_two_layer_minimum_phase_snr5
+  known_dead_receivers: []
+- id: flat_two_layer_minimum_phase_snr0
+  known_dead_receivers: []
+- id: flat_two_layer_minimum_phase_dead
+  known_dead_receivers:
+  - 60
+  - 100
+  - 101
+  - 140
+  - 141
+  - 142
+  - 143
+  - 144
+- id: topo_dip_undulating_minimum_phase_snr20
+  known_dead_receivers: []
+- id: topo_dip_undulating_minimum_phase_snr10
+  known_dead_receivers: []
+- id: topo_dip_undulating_minimum_phase_snr5
+  known_dead_receivers: []
+- id: topo_dip_undulating_minimum_phase_snr0
+  known_dead_receivers: []
+- id: topo_dip_undulating_minimum_phase_dead
+  known_dead_receivers:
+  - 40
+  - 150
+  - 151
+  - 170
+  - 171
+  - 172
+  - 173
+  - 174

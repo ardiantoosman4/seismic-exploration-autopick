@@ -1,7 +1,7 @@
 # Project Status
 
-**Updated:** 2026-12-19 · **Active milestone:** M5, Single-trace onset detection (next task: the
-rerun of `single_trace_onset` with the tuned FilterPicker, amendment 2)
+**Updated:** 2026-12-19 · **Active milestone:** M6, First-arrival preference (next task: the M6
+design)
 
 This is the only file that records milestone progress and what has been validated. The
 milestones and phases follow Research Plan V5 §17, as changed by [R-002](docs/decisions/R-002-no-eikonal-no-synthetic-generation.md) (no eikonal
@@ -52,7 +52,9 @@ same commit as the work it describes.
   - M3, Vertical-slowness model selection: completed, approved by the owner on 2026-12-19
     ([R-006](docs/decisions/R-006-vertical-slowness-model-c3b.md): C3b);
   - M4, Dataset preparation: completed, approved by the owner on 2026-12-19
-    ([dataset_check results](docs/experiments/dataset_check/README.md#results); three development gathers catalogued).
+    ([dataset_check results](docs/experiments/dataset_check/README.md#results); three development gathers catalogued);
+  - M5, Single-trace onset detection: completed, approved by the owner on 2026-12-19
+    ([single_trace_onset results](docs/experiments/single_trace_onset/README.md#results-of-deviation-1); $\Lambda$ one-sided under R-009).
 - **M3 in brief:** the first `crossover` run ([report](docs/experiments/crossover/README.md#results)) selected no model. The owner
   then decided [amendment 1](docs/experiments/crossover/README.md#amendment-1-candidate-c3b-and-robustness-on-direct-pairs) ([R-004](docs/decisions/R-004-crossover-amendment-c3b.md)): candidate C3b, which averages C2b's
   $\hat p_z$ over each pair (V5 §4.4, Model C3), and robustness judged on direct pairs. Its
@@ -73,8 +75,9 @@ same commit as the work it describes.
   ([results](docs/experiments/dataset_check/README.md#results)) checks the three catalogued gathers: every hash matches, every
   gather reads, and every reference file joins without a mismatch. Every M4 criterion now links
   to evidence.
-- **Now:** M5, Single-trace onset detection: the first picker, scored against the reference
-  files.
+- **Now:** M6, First-arrival preference: not started. Its next task is a design for the owner's
+  approval.
+- **M5 in brief:** the first picker, scored against the reference files.
   - The first run (`20261219-135024-baseline`) missed near the shot, because its likelihood
     also scored a fall in variance. On the owner's request ("correct it"), $\Lambda$ now allows
     only a rise ([R-009](docs/decisions/R-009-one-sided-onset-likelihood.md)).
@@ -98,7 +101,13 @@ same commit as the work it describes.
     tunes its settings on the development gathers ([R-011](docs/decisions/R-011-filterpicker-tuning.md)).
     Run `20261219-141845-baseline` (commit `c327ad7`) chose long-term window 0.07 s, `t_up_s`
     0.04 s and thresholds 5 and 3. With them, 0 to 10 % of each gather's traces are picked
-    within 5 ms. `single_trace_onset` reruns with them as amendment 2.
+    within 5 ms.
+  - `single_trace_onset` [amendment 2](docs/experiments/single_trace_onset/README.md#results-of-amendment-2),
+    run `20261219-143830-amendment2` (commit `89df0e4`), uses the tuned settings:
+    - on 7 of the 8 noisy gathers, tuned FilterPicker puts slightly more picks within 5 ms than
+      $\Lambda$ (at most 0.100), but with a larger MAE on all 8;
+    - on the clean gathers it is still about 350 ms early;
+    - $\Lambda$ stays the onset evidence (R-010).
 - **Data on hand (local, not committed):**
   - `data/synthetic/flat_two_layer_minimum_phase/`, a flat forward-modelling gather with
     closed-form reference first breaks;
@@ -122,7 +131,7 @@ same commit as the work it describes.
 | M2 | 1 Establish the physics | Eikonal simulation | Dropped ([R-002](docs/decisions/R-002-no-eikonal-no-synthetic-generation.md)) | — | 2026-12-19 |
 | M3 | 1 Establish the physics | Vertical-slowness model selection (C1/C2/C3) | Completed | [crossover report](docs/experiments/crossover/README.md#results); [R-006](docs/decisions/R-006-vertical-slowness-model-c3b.md) | 2026-12-19 |
 | M4 | 2 Develop the picker | Dataset preparation | Completed | [dataset_check results](docs/experiments/dataset_check/README.md#results) | 2026-12-19 |
-| M5 | 2 Develop the picker | Single-trace onset detection | In progress | [single_trace_onset design](docs/experiments/single_trace_onset/README.md) | 2026-12-19 |
+| M5 | 2 Develop the picker | Single-trace onset detection | Completed | [single_trace_onset results](docs/experiments/single_trace_onset/README.md#results-of-deviation-1); [R-009](docs/decisions/R-009-one-sided-onset-likelihood.md) | 2026-12-19 |
 | M6 | 2 Develop the picker | First-arrival preference | Not started | — | 2026-12-19 |
 | M7 | 2 Develop the picker | Elevation-aware slant stack | Not started | — | 2026-12-19 |
 | M8 | 2 Develop the picker | Kinematic DP and gap bridging | Not started | — | 2026-12-19 |
@@ -276,10 +285,10 @@ same commit as the work it describes.
 
 ### M5: Single-trace onset detection
 
-- **Status:** In progress: criteria met, awaiting review, with the rerun under
-  [R-009](docs/decisions/R-009-one-sided-onset-likelihood.md). Amendment 1 adds FilterPicker as
-  a comparison ([R-010](docs/decisions/R-010-filterpicker-comparison.md)); the criteria stay about
-  $\Lambda$.
+- **Status:** Completed. The owner approved it in chat on 2026-12-19, with the rerun under
+  [R-009](docs/decisions/R-009-one-sided-onset-likelihood.md) as its record. Amendments 1 and 2
+  compare FilterPicker ([R-010](docs/decisions/R-010-filterpicker-comparison.md),
+  [R-011](docs/decisions/R-011-filterpicker-tuning.md)); the criteria are about $\Lambda$.
 - **Objective:** the Gaussian variance-change onset likelihood $\Lambda_{\text{single},j}(t)$
   (V5 §5), with filtering, envelope and trace QC.
 - **Deliverables:** `preprocessing/filtering.py`, `trace_qc.py`; `likelihood/single_trace.py`;
@@ -302,8 +311,8 @@ same commit as the work it describes.
 - **Outstanding issues:**
   - The single-trace picker misses weak first arrivals under noise, beyond about 300 m from the
     shot, and picks later, stronger phases. Preferring the first arrival is M6's task.
-  - FilterPicker's settings are being tuned (R-011), on the same gathers its results are
-    reported on.
+  - FilterPicker's settings were tuned on the same gathers its results are reported on
+    (R-011). A fair comparison needs validation gathers (Q-007, M10).
   - The clean synthetic gathers carry a faint linear event ahead of `first_break_ms`, which
     would reach the shot before it fires. It is a question for forward-modelling-seismic.
 
@@ -456,3 +465,4 @@ same commit as the work it describes.
 | 2026-12-19 | M5 | Not started → In progress | The [`single_trace_onset` design](docs/experiments/single_trace_onset/README.md) (this update) |
 | 2026-12-19 | M5 | In progress → In progress: criteria met, awaiting review | [single_trace_onset results](docs/experiments/single_trace_onset/README.md#results), run `20261219-135024-baseline` (commit `20c6507`) |
 | 2026-12-19 | M5 | Evidence replaced, still awaiting review: rerun under R-009 | [Results of deviation 1](docs/experiments/single_trace_onset/README.md#results-of-deviation-1), run `20261219-140034-deviation1` (commit `8684fb2`) |
+| 2026-12-19 | M5 | In progress → Completed: approved by the owner in chat ("Approve M5") | [Results of deviation 1](docs/experiments/single_trace_onset/README.md#results-of-deviation-1), commit `8684fb2`; FilterPicker in [amendment 2](docs/experiments/single_trace_onset/README.md#results-of-amendment-2) |

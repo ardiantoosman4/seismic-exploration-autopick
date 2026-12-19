@@ -1,8 +1,8 @@
 # single_trace_onset
 
-**Milestone:** M5 · **Status:** [Deviation 1](#deviation-1-a-one-sided-likelihood) adopted
+**Milestone:** M5, completed (approved by the owner 2026-12-19) · **Status:** [Deviation 1](#deviation-1-a-one-sided-likelihood) adopted
 ([R-009](../../decisions/R-009-one-sided-onset-likelihood.md)), rerun reported; [amendment 1](#amendment-1-filterpicker)
-([R-010](../../decisions/R-010-filterpicker-comparison.md)) reported; [amendment 2](#amendment-2-tuned-filterpicker) ([R-011](../../decisions/R-011-filterpicker-tuning.md)) decided · **Design approved by owner:** 2026-12-19,
+([R-010](../../decisions/R-010-filterpicker-comparison.md)) reported; [amendment 2](#amendment-2-tuned-filterpicker) ([R-011](../../decisions/R-011-filterpicker-tuning.md)) reported · **Design approved by owner:** 2026-12-19,
 including the seven design choices listed under *Method*
 
 ## Objective
@@ -502,5 +502,72 @@ within 5 ms.
 
 ### Results of amendment 2
 
-Pending the run.
+**Evidence:** run [`20261219-143830-amendment2`](evidence/20261219-143830-amendment2/), from commit
+`89df0e4` with a clean working tree (macOS). Every number below is in its `metrics.json`.
+
+**Validity of the run:**
+- Both checks pass.
+- $\Lambda$'s picks are again identical, trace by trace, to those of run
+  `20261219-140034-deviation1`.
+
+**Both pickers against `first_break_ms`, without a filter.** For each picker: the share of picked
+traces within 5 ms, the MAE (ms) and the median signed error (ms). Coverage is 1.000 except where
+stated.
+
+| Gather | SNR (dB) | $\Lambda$: within 5 ms, MAE, median signed | FilterPicker: within 5 ms, MAE, median signed |
+|---|---|---|---|
+| `flat_two_layer_minimum_phase` | clean | 0.303, 11.48, −11.70 | 0.000, 303.87, −347.04 |
+| `flat_two_layer_minimum_phase_snr20` | 20 | 0.080, 130.52, +139.33 | 0.100, 199.02, +20.50 |
+| `flat_two_layer_minimum_phase_snr10` | 10 | 0.045, 155.56, +153.33 | 0.060, 230.46, +42.33 |
+| `flat_two_layer_minimum_phase_snr5` | 5 | 0.035, 173.21, +157.62 | 0.040, 246.93, +109.64 |
+| `flat_two_layer_minimum_phase_snr0` | 0 | 0.035, 193.74, +157.29 | 0.025, 282.01, +129.30 (coverage 0.990) |
+| `topo_dip_undulating_minimum_phase` | clean | 0.239, 12.92, −14.45 | 0.000, 330.50, −354.79 |
+| `topo_dip_undulating_minimum_phase_snr20` | 20 | 0.040, 142.84, +151.85 | 0.070, 166.99, +26.23 |
+| `topo_dip_undulating_minimum_phase_snr10` | 10 | 0.015, 171.09, +181.85 | 0.045, 218.28, +85.78 |
+| `topo_dip_undulating_minimum_phase_snr5` | 5 | 0.010, 181.56, +186.81 | 0.035, 241.98, +124.81 (coverage 0.995) |
+| `topo_dip_undulating_minimum_phase_snr0` | 0 | 0.010, 175.94, +161.12 | 0.026, 256.94, +143.49 (coverage 0.970) |
+
+- **The dead-trace copies** match their clean gathers, with coverage 0.960 for both pickers.
+- **The Ricker gather:** FilterPicker's median signed error is −449.79 ms against
+  `first_break_ms` and −379.27 ms against `waveform_onset_ms`.
+- **With the band-pass,** $\Lambda$'s results are those of deviation 1. FilterPicker has fewer
+  picks within 5 ms on every noisy gather, and none on the clean ones.
+
+**Findings**
+
+1. **On the clean gathers $\Lambda$ is far better,** and tuning does not change FilterPicker
+   there. Every FilterPicker pick is still about 350 ms early, on the faint event ahead of the
+   arrival (amendment 1).
+2. **On the noisy gathers, tuned FilterPicker puts slightly more picks within 5 ms** than
+   $\Lambda$, on 7 of the 8: up to 0.100 against 0.080 at 20 dB on the flat gather, and 0.045
+   against 0.015 at 10 dB on the undulating one.
+   - Its median pick is also closer to the arrival: +20.50 to +143.49 ms, against +139.33 to
+     +186.81 ms for $\Lambda$.
+   - But its picks scatter more, and its MAE is larger on every noisy gather: 166.99 to
+     282.01 ms, against 130.52 to 193.74 ms.
+3. **Neither single-trace picker is usable under noise.** At 20 dB, at most 1 trace in 10 is
+   within 5 ms.
+   - FilterPicker's small gain was tuned on these same gathers, while $\Lambda$ is not tuned
+     (R-011).
+   - $\Lambda$ stays V5's onset evidence (R-010).
+   - Picking weak first arrivals under noise is the task of M6's first-arrival preference and
+     M7's spatial evidence.
+
+## Conclusions and decisions
+
+- **[R-009](../../decisions/R-009-one-sided-onset-likelihood.md):** $\Lambda$ allows only a rise
+  in variance, as V5 §5's $H_1$ states. This removed every near-shot miss on the minimum-phase
+  gathers. The [results of deviation 1](#results-of-deviation-1) are M5's record.
+- **On the clean minimum-phase gathers, $\Lambda$ picks 11.70 and 14.45 ms early** without a
+  filter (median). The band-pass variant brings the median to +4.33 and +3.25 ms, but through
+  the filter's delay, so the bias is not understood. It may come from the faint event ahead of
+  the arrival, a question for forward-modelling-seismic.
+- **Under noise, a single-trace picker misses weak first arrivals** beyond about 300 m from the
+  shot, and picks later, stronger phases. This is M6's task (first-arrival preference) and M7's
+  (spatial evidence).
+- **[R-010](../../decisions/R-010-filterpicker-comparison.md) and
+  [R-011](../../decisions/R-011-filterpicker-tuning.md):** FilterPicker, even tuned on these
+  gathers, does not do better than $\Lambda$ in a way that matters. $\Lambda$ stays V5's onset
+  evidence, and FilterPicker stays a comparison picker for M10.
+- **The owner approved M5** in chat on 2026-12-19 ("Approve M5").
 

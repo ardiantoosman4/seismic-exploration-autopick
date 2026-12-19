@@ -40,6 +40,11 @@ over one picked trace can be small.
   (commit `c327ad7`), [results](../experiments/filter_picker_tuning/README.md#results).
   - The best setting is long-term window 0.07 s, `t_up_s` 0.04 s, $S_1=5$, $S_2=3$.
   - Its mean hits are 0.0398, against 0.0010 for amendment 1's setting.
+- Run [`20261219-143830-amendment2`](../experiments/single_trace_onset/evidence/20261219-143830-amendment2/)
+  (commit `89df0e4`), [results of amendment 2](../experiments/single_trace_onset/README.md#results-of-amendment-2).
+  - Tuned FilterPicker puts slightly more picks within 5 ms than $\Lambda$ on 7 of the 8 noisy
+    gathers, but has a larger MAE on all of them.
+  - It is still about 350 ms early on the clean gathers.
 
 ## Consequences
 
