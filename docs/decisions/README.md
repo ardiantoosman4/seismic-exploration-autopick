@@ -18,6 +18,7 @@ decided here.
 | [R-001](R-001-research-scope-v5.md) | Research scope follows Research Plan V5 | Research | Accepted | 2026-12-19 |
 | [R-002](R-002-no-eikonal-no-synthetic-generation.md) | No eikonal simulation or synthetic waveform generation in this repository | Research | Accepted | 2026-12-19 |
 | [R-003](R-003-unet-benchmark-deferred.md) | U-Net benchmark implemented later | Research | Accepted | 2026-12-19 |
+| [R-004](R-004-crossover-amendment-c3b.md) | crossover amendment: candidate C3b, and robustness judged on direct pairs | Research | Accepted | 2026-12-19 |
 | [S-001](S-001-environment.md) | Environment: Python 3.11 with uv, on macOS and Windows | Software | Accepted | 2026-12-19 |
 | [S-002](S-002-architecture.md) | Package architecture and import rules | Software | Accepted | 2026-12-19 |
 | [S-003](S-003-data-figure-evidence-policy.md) | Data, figure and evidence policy | Software | Accepted | 2026-12-19 |

@@ -34,7 +34,7 @@ SERIES = {
     "signed_c2": "#f2a600",
     "signed_c1": "#ee7fac",
 }
-MODEL_SERIES = {"C1": "#257de0", "C2a": "#f47230", "C2b": "#00b894"}
+MODEL_SERIES = {"C1": "#257de0", "C2a": "#f47230", "C2b": "#00b894", "C3b": "#f2a600"}
 LABELS = {
     "horizontal": "horizontal",
     "arc_length": "arc length",
@@ -132,8 +132,9 @@ def vertical_slowness_figure(
     case: str = "estimated",
     threshold_ms: float | None = None,
 ) -> None:
-    """Three panels against signed offset (m): surface and source; p_z exact and the p̂_z of each
-    model; residual of each model (ms), all for one parameter case. Dashed lines mark the first
+    """Three panels against signed offset (m): surface and source; p_z exact at each receiver and
+    each model's pair value p̂_z,j at the pair's midpoint; residual of each model (ms), all for one
+    parameter case. Dashed lines mark the first
     refracted receiver of each branch, dotted lines the fit threshold; pairs whose first arrival is
     not exact are left out."""
     fig, axes = plt.subplots(3, 1, figsize=(9, 9), sharex=True, constrained_layout=True)
@@ -155,7 +156,7 @@ def vertical_slowness_figure(
         residual = comparison.residual(case)
         for m in MODELS:
             pz_ax.plot(
-                offset,
+                pair_offset,
                 comparison.pz_model[case][m] * 1e3,
                 color=MODEL_SERIES[m],
                 linewidth=1.5,
@@ -191,8 +192,8 @@ def vertical_slowness_figure(
     _style(surface_ax, "elevation (m)")
     _style(pz_ax, "$p_z$, $\\hat p_z$ (ms/m)")
     _style(residual_ax, "residual (ms)")
-    pz_ax.legend(frameon=False, loc="lower left", bbox_to_anchor=(0.0, 1.0), ncols=4)
-    residual_ax.legend(frameon=False, loc="lower left", bbox_to_anchor=(0.0, 1.0), ncols=3)
+    pz_ax.legend(frameon=False, loc="lower left", bbox_to_anchor=(0.0, 1.0), ncols=5)
+    residual_ax.legend(frameon=False, loc="lower left", bbox_to_anchor=(0.0, 1.0), ncols=4)
     residual_ax.set_xlabel(
         "signed offset (m); dashed: first refracted receiver; dotted: fit threshold", color=TEXT
     )

@@ -150,6 +150,7 @@ $|p_z|$ but not its sign.
 | C1 | $p_{z,r}$ on the whole branch | $v_1$, $v_2$ | C1 |
 | C2a | 0 before $u_c$, $p_{z,r}$ after: the first proposal of this section | $v_1$, $v_2$, $u_c$ | C2 |
 | C2b | Before $u_c$, the straight direct ray's $(z_j-z_s)/(v_1D_j)$; after, $p_{z,r}$ | $v_1$, $v_2$, $u_c$ | C2, with a geometric direct-wave value |
+| C3b | $\bar p_{z,j}$, the mean of C2b's values at $j-1$ and $j$. Added by [R-004](../decisions/R-004-crossover-amendment-c3b.md) after C1 and C2 failed | $v_1$, $v_2$, $u_c$ | C3, with the straight-ray geometry as its "independent physical information" |
 | C3e | $\sqrt{\max(0,\,1/v_1^2-\bar p_x^2)}$ from the pair's own $\bar p_x$, with the sign of $z_j-z_s$ before $u_c$ and positive after | $v_1$, $u_c$ for the sign | C3, with §5.3 as its "independent physical information" |
 
 **Expectations, to be tested:**

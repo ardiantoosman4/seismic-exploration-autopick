@@ -22,7 +22,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from importlib import metadata
 from pathlib import Path
-from typing import Any, TypeVar
+from typing import Any, Literal, TypeVar
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
@@ -132,6 +132,11 @@ class CrossoverConfig(AnalyticScenariosConfig):
     robust_fraction: float = Field(gt=0, le=1, description="Share under each perturbation")
     velocity_perturbation: float = Field(gt=0, lt=1, description="v1, v2 times (1 ∓ this)")
     crossover_shift_receivers: int = Field(ge=1, description="u_c moved by this many intervals")
+    robustness_regimes: list[Literal["direct", "refracted"]] = Field(
+        default_factory=lambda: ["direct", "refracted"],
+        min_length=1,
+        description="Regimes judged for robustness; [direct] from amendment 1 (R-004)",
+    )
     provided_gather: ReferenceGatherConfig
 
 

@@ -10,6 +10,7 @@ from sepick.kinematics.vertical_slowness import (
     MODELS,
     SlownessParameters,
     estimate_parameters,
+    pair_vertical_slowness,
     pz_refracted,
     vertical_slowness,
 )
@@ -94,8 +95,28 @@ def test_c2b_with_exact_parameters_is_the_exact_pz() -> None:
 
 def test_models_refuse_bad_input() -> None:
     parameters = SlownessParameters(1500.0, 2500.0, 100.0)
+    with pytest.raises(ValueError, match="Unknown receiver model"):
+        vertical_slowness("C3b", np.array([1.0]), np.zeros(1), 0.0, parameters)
     with pytest.raises(ValueError, match="Unknown vertical-slowness model"):
-        vertical_slowness("C3", np.array([1.0]), np.zeros(1), 0.0, parameters)
+        pair_vertical_slowness("C3", np.array([1.0, 2.0]), np.zeros(2), 0.0, parameters)
     with pytest.raises(ValueError, match="u > 0"):
         vertical_slowness("C2b", np.array([0.0, 1.0]), np.zeros(2), 0.0, parameters)
-    assert MODELS == ("C1", "C2a", "C2b")
+    assert MODELS == ("C1", "C2a", "C2b", "C3b")
+
+
+def test_pair_values() -> None:
+    # C1, C2a and C2b take the value at receiver j (V5 §4.4, C2); C3b the mean of the C2b values
+    # at j-1 and j (V5 §4.4, C3; R-004).
+    u = np.array([100.0, 200.0, 300.0])
+    z = np.array([0.0, 5.0, -5.0])
+    parameters = SlownessParameters(1500.0, 2500.0, u_crossover=250.0)
+    for model in ("C1", "C2a", "C2b"):
+        np.testing.assert_array_equal(
+            pair_vertical_slowness(model, u, z, -10.0, parameters),
+            vertical_slowness(model, u, z, -10.0, parameters)[1:],
+        )
+    c2b = vertical_slowness("C2b", u, z, -10.0, parameters)
+    np.testing.assert_allclose(
+        pair_vertical_slowness("C3b", u, z, -10.0, parameters),
+        [(c2b[0] + c2b[1]) / 2, (c2b[1] + parameters.pz_refracted) / 2],
+    )

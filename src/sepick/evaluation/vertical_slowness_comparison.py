@@ -5,8 +5,9 @@ adjacent receivers j-1, j of a branch (times in s, slownesses in s/m, lengths in
 
 - exact increment ΔT_j = T_j - T_(j-1), from ``kinematics.analytic.first_arrivals``;
 - p̄_x = mean of the exact p_x at the two receivers;
-- predicted ΔT_j = p̄_x Δu_j + p̂_z(u_j) Δz_j, with p̂_z from ``kinematics.vertical_slowness``
-  (C1, C2a, C2b), for each parameter case: exact, estimated and perturbed;
+- predicted ΔT_j = p̄_x Δu_j + p̂_z,j Δz_j, with the pair value p̂_z,j from
+  ``kinematics.vertical_slowness`` (C1, C2a, C2b, and C3b from amendment 1, R-004), for each
+  parameter case: exact, estimated and perturbed;
 - residual r_j = predicted - exact.
 
 Usable pairs and regimes are those of the M1 comparison (``moveout_comparison``). The estimates
@@ -31,7 +32,7 @@ from sepick.kinematics.vertical_slowness import (
     MODELS,
     SlownessParameters,
     estimate_parameters,
-    vertical_slowness,
+    pair_vertical_slowness,
 )
 
 PERTURBATIONS = ("v1_low", "v1_high", "v2_low", "v2_high", "uc_nearer", "uc_farther")
@@ -69,7 +70,7 @@ class ModelComparison:
     parameters: dict[str, SlownessParameters]
     """Parameters per case."""
     pz_model: dict[str, dict[str, NDArray[np.float64]]]
-    """p̂_z at each receiver (s/m), per case and model."""
+    """p̂_z,j for each pair (s/m), per case and model."""
     predicted: dict[str, dict[str, NDArray[np.float64]]]
     """Predicted increment per pair (s), per case and model."""
 
@@ -110,9 +111,11 @@ def compare_models(
     pz_model: dict[str, dict[str, NDArray[np.float64]]] = {}
     predicted: dict[str, dict[str, NDArray[np.float64]]] = {}
     for case, p in parameters.items():
-        pz_model[case] = {m: vertical_slowness(m, branch.u, branch.z, source_z, p) for m in MODELS}
+        pz_model[case] = {
+            m: pair_vertical_slowness(m, branch.u, branch.z, source_z, p) for m in MODELS
+        }
         predicted[case] = {
-            m: signed_increment(px_mean, branch.du, branch.dz, pz[1:])
+            m: signed_increment(px_mean, branch.du, branch.dz, pz)
             for m, pz in pz_model[case].items()
         }
     return ModelComparison(
@@ -196,10 +199,18 @@ def c2b_exact_deviation(comparison: ModelComparison) -> float:
     """Largest |p̂_z - p_z| (s/m) of C2b with exact parameters at receiver j of the usable direct
     and refracted pairs, where p_z is the exact value at j (direct) or p_z,r (refracted). The
     formulas are those of kinematics.md §2, so this must be 0 up to rounding."""
-    pz = comparison.pz_model["exact"]["C2b"][1:]
-    exact_pz = comparison.arrivals.pz[1:]
+    return _exact_deviation(comparison, "C2b", comparison.arrivals.pz[1:])
+
+
+def c3b_exact_deviation(comparison: ModelComparison) -> float:
+    """Largest |p̄_z,j - (p_z,j-1 + p_z,j) / 2| (s/m) of C3b with exact parameters over the usable
+    direct and refracted pairs, with p_z the exact values (amendment 1): 0 up to rounding."""
+    return _exact_deviation(comparison, "C3b", adjacent_mean(comparison.arrivals.pz))
+
+
+def _exact_deviation(comparison: ModelComparison, model: str, expected: NDArray) -> float:
     selected = comparison.usable & np.isin(comparison.regime, COUNTED_REGIMES)
-    deviation = np.abs(pz - exact_pz)[selected]
+    deviation = np.abs(comparison.pz_model["exact"][model] - expected)[selected]
     return float(deviation.max()) if deviation.size else 0.0
 
 
@@ -236,11 +247,19 @@ def _fraction(entry: dict[str, int]) -> float:
     return entry["fits"] / entry["branches"] if entry["branches"] else float("nan")
 
 
-def decide(summary: dict, pass_fraction: float, robust_fraction: float) -> dict:
+def decide(
+    summary: dict,
+    pass_fraction: float,
+    robust_fraction: float,
+    robustness_regimes: tuple[str, ...] = COUNTED_REGIMES,
+) -> dict:
     """The design's decision rule. A model passes when, with estimated parameters, it fits at
     least ``pass_fraction`` of the branches in each counted regime; it is robust when it fits at
-    least ``robust_fraction`` of them under every perturbation. The selected model is the first,
-    in the order of MODELS, that passes and is robust; None if no model does."""
+    least ``robust_fraction`` of them under every perturbation, in each of
+    ``robustness_regimes`` (both counted regimes in the approved design; direct only from
+    amendment 1, R-004). The worst perturbation is reported for both counted regimes. The
+    selected model is the first, in the order of MODELS, that passes and is robust; None if no
+    model does."""
     models = {}
     for m in MODELS:
         estimated = {r: _fraction(summary["estimated"][r][m]) for r in COUNTED_REGIMES}
@@ -253,12 +272,13 @@ def decide(summary: dict, pass_fraction: float, robust_fraction: float) -> dict:
             "estimated_fraction": estimated,
             "worst_perturbation": worst,
             "passes": all(f >= pass_fraction for f in estimated.values()),
-            "robust": all(w["fraction"] >= robust_fraction for w in worst.values()),
+            "robust": all(worst[r]["fraction"] >= robust_fraction for r in robustness_regimes),
         }
     selected = next((m for m in MODELS if models[m]["passes"] and models[m]["robust"]), None)
     return {
         "pass_fraction": pass_fraction,
         "robust_fraction": robust_fraction,
+        "robustness_regimes": list(robustness_regimes),
         "models": models,
         "selected": selected,
     }
@@ -297,7 +317,7 @@ def reference_branch_statistics(
     reference_increment = np.diff(t)
     px_mean, du, dz = adjacent_mean(px), np.diff(u), np.diff(z)
     residual = {
-        m: signed_increment(px_mean, du, dz, vertical_slowness(m, u, z, source_z, parameters)[1:])
+        m: signed_increment(px_mean, du, dz, pair_vertical_slowness(m, u, z, source_z, parameters))
         - reference_increment
         for m in MODELS
     }

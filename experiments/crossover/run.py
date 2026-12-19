@@ -19,6 +19,7 @@ import numpy as np
 from sepick.evaluation.moveout_comparison import GaussianFeature, Surface
 from sepick.evaluation.vertical_slowness_comparison import (
     c2b_exact_deviation,
+    c3b_exact_deviation,
     compare_models,
     decide,
     model_spread,
@@ -44,7 +45,7 @@ EXPERIMENT = "crossover"
 DEFAULT_CONFIG = Path(__file__).resolve().parent / "config.yaml"
 
 # Validity limits of the design (success criteria).
-C2B_LIMIT_S_PER_M = 1e-12
+EXACT_PZ_LIMIT_S_PER_M = 1e-12
 FLAT_LIMIT_MS = 1e-9
 ESTIMATE_LIMIT_RELATIVE = 1e-3
 CROSSOVER_LIMIT_INTERVALS = 1.0
@@ -81,6 +82,7 @@ def main(argv: list[str] | None = None) -> int:
     all_stats: list[dict] = []
     by_surface: dict[str, list[dict]] = {name: [] for name in config.surfaces}
     c2b_deviation = 0.0
+    c3b_deviation = 0.0
     flat_spread_ms = 0.0
     flat_v1, flat_v2, flat_crossover = 0.0, 0.0, 0.0
     for variation_name, variation in variations.items():
@@ -122,6 +124,7 @@ def main(argv: list[str] | None = None) -> int:
                     all_stats.append(stats)
                     by_surface[surface_name].append(stats)
                     c2b_deviation = max(c2b_deviation, c2b_exact_deviation(comparison))
+                    c3b_deviation = max(c3b_deviation, c3b_exact_deviation(comparison))
                     if surface_name == config.flat_surface:
                         errors = stats["estimate_errors"]
                         flat_spread_ms = max(flat_spread_ms, model_spread(comparison) * 1e3)
@@ -168,8 +171,13 @@ def main(argv: list[str] | None = None) -> int:
     checks = {
         "c2b_exact_parameters_equal_exact_pz": {
             "max_abs_difference_s_per_m": c2b_deviation,
-            "limit_s_per_m": C2B_LIMIT_S_PER_M,
-            "passed": c2b_deviation <= C2B_LIMIT_S_PER_M,
+            "limit_s_per_m": EXACT_PZ_LIMIT_S_PER_M,
+            "passed": c2b_deviation <= EXACT_PZ_LIMIT_S_PER_M,
+        },
+        "c3b_exact_parameters_equal_pair_mean_pz": {
+            "max_abs_difference_s_per_m": c3b_deviation,
+            "limit_s_per_m": EXACT_PZ_LIMIT_S_PER_M,
+            "passed": c3b_deviation <= EXACT_PZ_LIMIT_S_PER_M,
         },
         "flat_models_identical": {
             "max_spread_ms": flat_spread_ms,
@@ -192,7 +200,12 @@ def main(argv: list[str] | None = None) -> int:
         log.info("check %s: %s", name, "passed" if check["passed"] else "FAILED")
 
     summary = summarise_model_fits(all_stats)
-    decision = decide(summary, config.pass_fraction, config.robust_fraction)
+    decision = decide(
+        summary,
+        config.pass_fraction,
+        config.robust_fraction,
+        tuple(config.robustness_regimes),
+    )
     log.info("decision rule: selected %s", decision["selected"])
     run.finish(
         {

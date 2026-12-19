@@ -1,6 +1,7 @@
 # crossover
 
-**Milestone:** M3 (kinematic part; the picking part follows in M8) · **Status:** Reported ·
+**Milestone:** M3 (kinematic part; the picking part follows in M8) · **Status:** Reported;
+[amendment 1](#amendment-1-candidate-c3b-and-robustness-on-direct-pairs) approved, not yet run ·
 **Design approved by owner:** 2026-12-19, with C1, C2a and C2b as candidates and C3e held back
 
 ## Objective
@@ -328,3 +329,40 @@ evidence.
 - `20261219-113350-baseline` completed. Its numbers are the evidence run's; only one key name
   differs (`crossover_u_m`, renamed `u_crossover_m` to follow notation.md).
 - `20261219-113536-baseline` has metrics identical to the evidence run's.
+
+## Amendment 1: candidate C3b, and robustness on direct pairs
+
+**Decided by owner:** 2026-12-19, after the results above
+([R-004](../../decisions/R-004-crossover-amendment-c3b.md)). Fixed before the amended run.
+
+### What changes
+
+1. **Candidate C3b.** The increment uses
+   $\bar p_{z,j}=\tfrac12\left(\hat p_z(u_{j-1})+\hat p_z(u_j)\right)$, V5 §4.4's Model C3. The
+   receiver values $\hat p_z(u)$ are those of C2b, from the same estimated parameters. The
+   decision rule takes the models in the order C1, C2a, C2b, C3b. C3e stays held back.
+2. **Robustness on direct pairs only.** A model is robust when, under each single perturbation,
+   it fits at least 90 % of the branches with usable direct pairs. Refracted pairs under
+   perturbation are still reported. The pass criterion is unchanged.
+
+Everything else is unchanged: scenarios, parameter cases, fit threshold, pass threshold and the
+provided-gather check. The config records the change as `robustness_regimes: [direct]`, under the
+label `amendment1`.
+
+### Hypothesis
+
+1. With exact parameters, C3b's $\bar p_{z,j}$ on usable direct and refracted pairs is the mean of
+   the exact $p_z$ at the two receivers. That is the value M1's signed formulation with exact
+   $p_z$ used, so C3b should fit the same 104 of 108 direct branches, and all refracted ones.
+2. With estimated parameters it fits about as often, since the estimates are within 1.4 %.
+3. On refracted pairs, C3b equals C2b and every other model.
+
+### Additional validity checks
+
+A failure is a bug, not a result:
+- With exact parameters, C3b's $\bar p_{z,j}$ equals the mean of the exact $p_z$ at $j-1$ and $j$
+  on every usable direct and refracted pair, to within 10⁻¹² s/m.
+- C1, C2a and C2b are computed as before, so their statistics in `metrics.json` must equal those
+  of run `20261219-113729-baseline`. This is checked by comparing the two files, and reported
+  here.
+

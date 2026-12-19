@@ -18,7 +18,7 @@ milestone.
 | | `likelihood/onset_persistence.py` | Normalized evidence, persistence, late-pick penalty (V5 §6) |
 | | `likelihood/signed_slant_stack.py`, `onset_combination.py` | Elevation-aware slant stack and coherence; the unary cost (V5 §6.3, §7) |
 | Kinematics | `kinematics/horizontal_moveout.py`, `arc_length_moveout.py`, `signed_moveout.py` | Predicted travel-time increments (V5 §4) |
-| | `kinematics/vertical_slowness.py` | $\hat p_z$ models C1, C2a and C2b, and their parameters estimated from a branch's $p_x$ (M3, [kinematics.md](../research/kinematics.md) §5; C3 only if needed) |
+| | `kinematics/vertical_slowness.py` | $\hat p_z$ models C1, C2a, C2b and C3b, and their parameters estimated from a branch's $p_x$ (M3, [kinematics.md](../research/kinematics.md) §5; the C3 model C3b was added by [R-004](../decisions/R-004-crossover-amendment-c3b.md) after C1 and C2 failed) |
 | | `kinematics/analytic.py` | Closed-form reference times for validation only ([kinematics.md](../research/kinematics.md)) |
 | Inference | `inference/state_space.py`, `transitions.py`, `gap_bridging.py`, `viterbi.py`, `backtracking.py` | Generic minimum-cost DP over $(t,p_x)$ states with banded Huber transitions (V5 §8–§10) |
 | Picking | `picking/first_break.py`, `pick_validation.py` | Run the pipeline on a gather; apply the output rules, such as NULL for dead receivers |

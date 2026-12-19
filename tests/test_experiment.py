@@ -106,3 +106,10 @@ def test_crossover_repeats_the_geometry_validation_scenarios() -> None:
         assert getattr(m3, name) == getattr(m1, name), name
     assert m3.adequacy_p95_ms == m1.adequacy_p95_ms
     assert m3.provided_gather.segy == m1.provided_gather.segy
+    assert m3.robustness_regimes == ["direct"]  # amendment 1 (R-004)
+
+
+def test_crossover_robustness_defaults_to_the_approved_design() -> None:
+    raw = yaml.safe_load((EXPERIMENTS / "crossover" / "config.yaml").read_text(encoding="utf-8"))
+    del raw["robustness_regimes"]
+    assert CrossoverConfig.model_validate(raw).robustness_regimes == ["direct", "refracted"]

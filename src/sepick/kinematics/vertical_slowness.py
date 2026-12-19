@@ -1,14 +1,18 @@
 """Vertical-slowness models p̂_z(u) for the signed moveout (V5 §4.4; kinematics.md §5).
 
-The signed moveout predicts ΔT_j = p̄_x Δu_j + p̂_z(u_j) Δz_j (``signed_moveout``). The models here
-give p̂_z at each receiver j of a branch, from three parameters estimated from the branch's own
-apparent slownesses (kinematics.md §5.2): the top-layer velocity v1, the refractor velocity v2
-and the crossover u_c. With p_z,r = sqrt(1/v1² - 1/v2²), the refracted value (kinematics.md §2):
+The signed moveout predicts ΔT_j = p̄_x Δu_j + p̂_z,j Δz_j (``signed_moveout``), with one value
+p̂_z,j per pair of adjacent receivers j-1, j. The models draw on three parameters estimated from
+the branch's own apparent slownesses (kinematics.md §5.2): the top-layer velocity v1, the
+refractor velocity v2 and the crossover u_c. With p_z,r = sqrt(1/v1² - 1/v2²), the refracted
+value (kinematics.md §2), the receiver values p̂_z(u) are:
 
 - C1:  p̂_z = p_z,r on the whole branch;
-- C2a: p̂_z = 0 for u_j < u_c, p_z,r for u_j >= u_c;
-- C2b: p̂_z = (z_j - z_s) / (v1 D_j) for u_j < u_c, with D_j = sqrt(u_j² + (z_j - z_s)²) the
-  straight-ray distance from the source, and p_z,r for u_j >= u_c.
+- C2a: p̂_z = 0 for u < u_c, p_z,r for u >= u_c;
+- C2b: p̂_z = (z - z_s) / (v1 D) for u < u_c, with D = sqrt(u² + (z - z_s)²) the straight-ray
+  distance from the source, and p_z,r for u >= u_c.
+
+The pair value is p̂_z(u_j) for C1, C2a and C2b (V5 §4.4, Model C2), and the mean
+p̄_z,j = (p̂_z(u_j-1) + p̂_z(u_j)) / 2 of the C2b values for C3b (V5 §4.4, Model C3; R-004).
 
 Units: velocities in m/s, slownesses in s/m, u and z in m (u is the horizontal distance from the
 shot along the profile; z is positive up). C3e (kinematics.md §5.4) is held back by the crossover
@@ -22,7 +26,12 @@ from dataclasses import dataclass
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
-MODELS = ("C1", "C2a", "C2b")
+from sepick.kinematics.signed_moveout import adjacent_mean
+
+RECEIVER_MODELS = ("C1", "C2a", "C2b")
+"""Models defined by a value at each receiver."""
+MODELS = (*RECEIVER_MODELS, "C3b")
+"""Every model, in the order the crossover decision rule takes them."""
 MAX_ITERATIONS = 20
 
 
@@ -111,9 +120,9 @@ def vertical_slowness(
     source_z: float,
     parameters: SlownessParameters,
 ) -> NDArray[np.float64]:
-    """p̂_z (s/m) at each receiver of a branch, for model 'C1', 'C2a' or 'C2b' (module docstring).
-    u: horizontal distances from the shot (m, > 0); z: receiver elevations (m); source_z: source
-    elevation (m)."""
+    """p̂_z (s/m) at each receiver of a branch, for a model of RECEIVER_MODELS (module
+    docstring). u: horizontal distances from the shot (m, > 0); z: receiver elevations (m);
+    source_z: source elevation (m)."""
     u_arr = np.asarray(u, dtype=np.float64)
     z_arr = np.asarray(z, dtype=np.float64)
     if u_arr.shape != z_arr.shape:
@@ -130,4 +139,24 @@ def vertical_slowness(
         dz = z_arr - source_z
         direct = dz / (parameters.v1 * np.hypot(u_arr, dz))
         return np.where(refracted, pz_r, direct)
+    raise ValueError(
+        f"Unknown receiver model {model!r}; expected one of {RECEIVER_MODELS}. "
+        "Pair values of every model, C3b included, come from pair_vertical_slowness."
+    )
+
+
+def pair_vertical_slowness(
+    model: str,
+    u: ArrayLike,
+    z: ArrayLike,
+    source_z: float,
+    parameters: SlownessParameters,
+) -> NDArray[np.float64]:
+    """p̂_z,j (s/m) for each pair of adjacent receivers j-1, j of a branch (length n - 1), for a
+    model of MODELS: p̂_z(u_j) for C1, C2a and C2b; the mean of the C2b values at j-1 and j for
+    C3b. Arguments as for ``vertical_slowness``."""
+    if model == "C3b":
+        return adjacent_mean(vertical_slowness("C2b", u, z, source_z, parameters))
+    if model in RECEIVER_MODELS:
+        return vertical_slowness(model, u, z, source_z, parameters)[1:]
     raise ValueError(f"Unknown vertical-slowness model {model!r}; expected one of {MODELS}.")

@@ -9,6 +9,7 @@ from sepick.evaluation.moveout_comparison import GaussianFeature, Surface
 from sepick.evaluation.vertical_slowness_comparison import (
     CASES,
     c2b_exact_deviation,
+    c3b_exact_deviation,
     central_difference_px,
     compare_models,
     decide,
@@ -108,7 +109,7 @@ def test_decision_takes_the_first_model_that_passes_and_is_robust() -> None:
         fits = {}
         for c in CASES:
             c2a_fit = c2a if c in ("exact", "estimated") else c2a_perturbed
-            row = {"C1": c1, "C2a": c2a_fit, "C2b": c2b}
+            row = {"C1": c1, "C2a": c2a_fit, "C2b": c2b, "C3b": c2b}
             fits[c] = {r: row for r in ("direct", "refracted", "crossover")}
         return _stats(fits)
 
@@ -148,3 +149,40 @@ def test_reference_branch_on_closed_form_times() -> None:
     refracted = result["regimes"]["refracted"]["C1"]
     assert refracted["p95_abs_ms"] < 1e-9 < refracted["max_abs_ms"]
     assert result["all_pairs"]["C2b"]["n_pairs"] == len(branch) - 2
+
+
+def test_robustness_on_direct_pairs_only() -> None:
+    # Amendment 1 (R-004): C3b passes; under perturbation it fails refracted pairs in 2 of 10
+    # branches but no direct pair. Robust only when robustness is judged on direct pairs.
+    def branch(refracted_perturbed: bool) -> dict:
+        fits = {}
+        for c in CASES:
+            fits[c] = {
+                "direct": {"C1": False, "C2a": False, "C2b": False, "C3b": True},
+                "refracted": {
+                    m: c in ("exact", "estimated") or refracted_perturbed for m in MODELS
+                },
+                "crossover": dict.fromkeys(MODELS, False),
+            }
+        return _stats(fits)
+
+    summary = summarise_model_fits([branch(True)] * 8 + [branch(False)] * 2)
+    both = decide(summary, 0.95, 0.90)
+    assert both["models"]["C3b"]["passes"] and not both["models"]["C3b"]["robust"]
+    assert both["selected"] is None
+    direct = decide(summary, 0.95, 0.90, ("direct",))
+    assert direct["robustness_regimes"] == ["direct"]
+    assert direct["models"]["C3b"]["worst_perturbation"]["refracted"]["fraction"] == 0.8
+    assert direct["selected"] == "C3b"
+
+
+def test_c3b_exact_is_the_pair_mean_of_the_exact_pz() -> None:
+    surface = Surface(amplitude_m=10.0, wavelength_m=400.0)
+    branch, source_z = right_branch(surface)
+    comparison = compare_models(branch, source_z, MODEL, 0.05, 2)
+    assert c3b_exact_deviation(comparison) <= 1e-15
+    assert c2b_exact_deviation(comparison) <= 1e-15
+    direct = comparison.usable & (comparison.regime == "direct")
+    c2b, c3b = comparison.residual("exact")["C2b"], comparison.residual("exact")["C3b"]
+    # Averaging over the pair is closer to the exact increment on this undulating surface.
+    assert np.percentile(np.abs(c3b[direct]), 95) < np.percentile(np.abs(c2b[direct]), 95)

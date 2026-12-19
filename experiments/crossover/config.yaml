@@ -1,7 +1,8 @@
-# crossover: design approved 2026-12-19 (docs/experiments/crossover/README.md).
+# crossover: design approved 2026-12-19, amendment 1 decided 2026-12-19 (R-004)
+# (docs/experiments/crossover/README.md).
 # Units: m, m/s, ms. Elevations positive up. Positions are profile coordinates.
 # The scenarios repeat those of experiments/geometry_validation/config.yaml.
-label: baseline
+label: amendment1
 
 model:
   v1: 1500.0
@@ -41,6 +42,7 @@ pass_fraction: 0.95          # estimated parameters, direct and refracted regime
 robust_fraction: 0.90        # under each single perturbation
 velocity_perturbation: 0.05  # v1 and v2 times 0.95 and 1.05
 crossover_shift_receivers: 2 # u_c two receiver intervals nearer and farther
+robustness_regimes: [direct] # amendment 1 (R-004); the approved design used [direct, refracted]
 
 provided_gather:             # forward-modelling-seismic examples/flat_two_layer_minimum_phase.yaml
   segy: data/synthetic/flat_two_layer_minimum_phase/flat_two_layer_minimum_phase.sgy
