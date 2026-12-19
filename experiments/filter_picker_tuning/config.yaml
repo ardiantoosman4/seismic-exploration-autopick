@@ -1,0 +1,23 @@
+# filter_picker_tuning: design decided 2026-12-19 (docs/experiments/filter_picker_tuning/README.md).
+# Tunes FilterPicker (R-010) on development gathers (R-008), without a filter.
+label: baseline
+catalog: data/catalog.yaml
+picker: configs/baseline.yaml   # its trace QC defines the usable traces
+tolerance_ms: 5.0               # a hit: within 5 ms of first_break_ms (V5 §14.1)
+grid:                           # 320 settings with threshold_2 <= threshold_1
+  filter_window_s: [0.256]
+  longterm_window_s: [0.02, 0.03, 0.05, 0.07]
+  t_up_s: [0.01, 0.02, 0.04, 0.08]
+  threshold_1: [2.0, 3.0, 5.0, 7.0, 10.0]
+  threshold_2: [1.0, 2.0, 3.0, 5.0, 7.0, 10.0]
+gathers:                        # the minimum-phase gathers without dead traces
+  - flat_two_layer_minimum_phase
+  - flat_two_layer_minimum_phase_snr20
+  - flat_two_layer_minimum_phase_snr10
+  - flat_two_layer_minimum_phase_snr5
+  - flat_two_layer_minimum_phase_snr0
+  - topo_dip_undulating_minimum_phase
+  - topo_dip_undulating_minimum_phase_snr20
+  - topo_dip_undulating_minimum_phase_snr10
+  - topo_dip_undulating_minimum_phase_snr5
+  - topo_dip_undulating_minimum_phase_snr0

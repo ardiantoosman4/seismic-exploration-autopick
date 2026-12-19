@@ -9,11 +9,14 @@ from pathlib import Path
 import numpy as np
 import pytest
 import yaml
+from pydantic import ValidationError
 
 from sepick import experiment
 from sepick.experiment import (
     ConfigError,
     CrossoverConfig,
+    FilterPickerGridConfig,
+    FilterPickerTuningConfig,
     GeometryValidationConfig,
     PickerConfig,
     SingleTraceOnsetConfig,
@@ -128,3 +131,21 @@ def test_single_trace_onset_and_picker_configs_validate() -> None:
     assert config.filter_picker is not None and config.filter_picker.longterm_window_s < 0.08
     dead = {g.id: g.known_dead_receivers for g in config.gathers if g.known_dead_receivers}
     assert all(name.endswith("_dead") for name in dead)
+
+
+def test_filter_picker_tuning_grid() -> None:
+    config = load_config(
+        EXPERIMENTS / "filter_picker_tuning" / "config.yaml", FilterPickerTuningConfig
+    )
+    settings = config.grid.settings()
+    assert len(settings) == 320
+    assert all(s.threshold_2 <= s.threshold_1 for s in settings)
+    assert max(s.longterm_window_s for s in settings) < 0.08  # picks possible before the arrivals
+    with pytest.raises(ValidationError, match="positive"):
+        FilterPickerGridConfig(
+            filter_window_s=[0.256],
+            longterm_window_s=[0.05, 0.05],
+            t_up_s=[0.02],
+            threshold_1=[10.0],
+            threshold_2=[10.0],
+        )

@@ -50,8 +50,11 @@ The two pickers give different kinds of output:
 ## Evidence
 
 - Owner decision in chat, 2026-12-19.
-- The results: [amendment 1](../experiments/single_trace_onset/README.md#amendment-1-filterpicker)
-  of `single_trace_onset`.
+- The results: run [`20261219-141057-amendment1`](../experiments/single_trace_onset/evidence/20261219-141057-amendment1/)
+  (commit `44188d4`), [results of amendment 1](../experiments/single_trace_onset/README.md#results-of-amendment-1).
+  - With these settings FilterPicker picks every clean trace before the arrival, with a median
+    error of −347 and −355 ms.
+  - It picks almost no noisy trace.
 
 ## Consequences
 

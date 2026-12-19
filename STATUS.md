@@ -1,7 +1,7 @@
 # Project Status
 
 **Updated:** 2026-12-19 · **Active milestone:** M5, Single-trace onset detection (next task: the
-run of `single_trace_onset` amendment 1, FilterPicker, R-010)
+run of `filter_picker_tuning`, R-011)
 
 This is the only file that records milestone progress and what has been validated. The
 milestones and phases follow Research Plan V5 §17, as changed by [R-002](docs/decisions/R-002-no-eikonal-no-synthetic-generation.md) (no eikonal
@@ -89,7 +89,14 @@ same commit as the work it describes.
   - On the owner's request, FilterPicker (Lomax et al. 2012) is scored beside $\Lambda$ as
     [amendment 1](docs/experiments/single_trace_onset/README.md#amendment-1-filterpicker)
     ([R-010](docs/decisions/R-010-filterpicker-comparison.md), with the PyPI package under
-    [S-006](docs/decisions/S-006-filterpicker-dependency.md)).
+    [S-006](docs/decisions/S-006-filterpicker-dependency.md)). Run `20261219-141057-amendment1`
+    (commit `44188d4`), with untuned settings:
+    - on the clean gathers it picks every trace 347 to 355 ms early (median), on a faint linear
+      event ahead of the arrival;
+    - on the noisy copies it picks at most 2 traces of 201.
+  - On the owner's request, [`filter_picker_tuning`](docs/experiments/filter_picker_tuning/README.md)
+    tunes its settings on the development gathers ([R-011](docs/decisions/R-011-filterpicker-tuning.md)).
+    `single_trace_onset` then reruns with the best setting.
 - **Data on hand (local, not committed):**
   - `data/synthetic/flat_two_layer_minimum_phase/`, a flat forward-modelling gather with
     closed-form reference first breaks;
@@ -290,9 +297,13 @@ same commit as the work it describes.
 - **Evidence:** run [`20261219-140034-deviation1`](docs/experiments/single_trace_onset/evidence/20261219-140034-deviation1/),
   from commit `8684fb2` with a clean tree. It supersedes run `20261219-135024-baseline` (commit
   `20c6507`), the record of the two-sided likelihood.
-- **Outstanding issues:** the single-trace picker misses weak first arrivals under noise,
-  beyond about 300 m from the shot, and picks later, stronger phases. Preferring the first
-  arrival is M6's task.
+- **Outstanding issues:**
+  - The single-trace picker misses weak first arrivals under noise, beyond about 300 m from the
+    shot, and picks later, stronger phases. Preferring the first arrival is M6's task.
+  - FilterPicker's settings are being tuned (R-011), on the same gathers its results are
+    reported on.
+  - The clean synthetic gathers carry a faint linear event ahead of `first_break_ms`, which
+    would reach the shot before it fires. It is a question for forward-modelling-seismic.
 
 ### M6: First-arrival preference
 
@@ -421,6 +432,7 @@ same commit as the work it describes.
 | [R-008](docs/decisions/R-008-dataset-splits.md) Every gather on hand is for development; one model, one split | Research | Owner decision ([dataset_check design](docs/experiments/dataset_check/README.md)) | 2026-12-19 |
 | [R-009](docs/decisions/R-009-one-sided-onset-likelihood.md) The single-trace onset likelihood allows only a rise in variance (Q-008) | Research | Owner request ("correct it"); run [`20261219-135024-baseline`](docs/experiments/single_trace_onset/evidence/20261219-135024-baseline/) and its [results](docs/experiments/single_trace_onset/README.md#results) | 2026-12-19 |
 | [R-010](docs/decisions/R-010-filterpicker-comparison.md) FilterPicker is scored beside the onset likelihood in M5 | Research | Owner decision in chat | 2026-12-19 |
+| [R-011](docs/decisions/R-011-filterpicker-tuning.md) FilterPicker's settings are tuned on development gathers by hits | Research | Owner decision in chat | 2026-12-19 |
 | [S-006](docs/decisions/S-006-filterpicker-dependency.md) Dependency on the PyPI package `filterpicker` | Software | Owner decision in chat; `tests/test_filter_picker.py` | 2026-12-19 |
 
 ## Status history

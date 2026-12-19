@@ -73,3 +73,27 @@ def accuracy(
         within_2_samples=share(2 * dt_s),
         within_tolerance=share(tolerance_s),
     )
+
+
+def hit_share(
+    pick_s: NDArray[np.floating],
+    reference_s: NDArray[np.floating],
+    dt_s: float,
+    tolerance_s: float,
+) -> float:
+    """Share of the traces with a reference time that are picked within ``tolerance_s`` of it.
+
+    Unlike ``accuracy(...).within_tolerance``, a trace without a pick counts as a miss, so
+    coverage and accuracy count together (filter_picker_tuning design). NaN if no trace has a
+    reference time.
+    """
+    pick = np.asarray(pick_s, dtype=np.float64)
+    reference = np.asarray(reference_s, dtype=np.float64)
+    if pick.shape != reference.shape:
+        raise ValueError(f"pick_s {pick.shape} and reference_s {reference.shape} differ in shape.")
+    has_reference = np.isfinite(reference)
+    if not has_reference.any():
+        return float("nan")
+    error = np.abs(pick[has_reference] - reference[has_reference])
+    hit = np.isfinite(error) & (error <= tolerance_s + GRID_SLACK * dt_s)
+    return float(hit.mean())

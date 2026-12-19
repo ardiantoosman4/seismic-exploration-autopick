@@ -14,6 +14,7 @@ starts. Which milestone runs which experiment, and its progress, are recorded in
 |---|---|
 | `dataset_check` | Check every catalogued gather against its files: hashes, reading, the join of its reference times (M4; added by its approved design) |
 | `single_trace_onset` | The single-trace onset picker of V5 §5 with trace QC, scored against the reference files per scenario and noise level (M5; added by its approved design) |
+| `filter_picker_tuning` | FilterPicker's settings, chosen on development gathers by hits within 5 ms (M5; [R-011](../decisions/R-011-filterpicker-tuning.md)) |
 | `geometry_validation` | Check the geometry read from SEG-Y; compare horizontal, arc-length and signed moveout with closed-form increments |
 | `crossover` | Vertical-slowness model selection across the direct-to-refracted crossover; picking behaviour at the crossover |
 | `shingling` | First-arrival preference against stronger later phases (V5 §6.5, §13.4) |

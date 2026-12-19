@@ -301,6 +301,60 @@ class SingleTraceOnsetConfig(StrictModel):
         return self
 
 
+# --- filter_picker_tuning (docs/experiments/filter_picker_tuning/README.md) ---------------------
+
+
+class FilterPickerGridConfig(StrictModel):
+    """The values tried for each FilterPicker setting; S2 > S1 is skipped."""
+
+    filter_window_s: list[float] = Field(min_length=1)
+    longterm_window_s: list[float] = Field(min_length=1)
+    t_up_s: list[float] = Field(min_length=1)
+    threshold_1: list[float] = Field(min_length=1)
+    threshold_2: list[float] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _positive_and_unique(self) -> FilterPickerGridConfig:
+        for name in type(self).model_fields:
+            values = getattr(self, name)
+            if any(not v > 0 for v in values) or len(set(values)) != len(values):
+                raise ValueError(f"{name}: every value must be positive and listed once.")
+        return self
+
+    def settings(self) -> list[FilterPickerConfig]:
+        """Every combination with threshold_2 <= threshold_1, in a fixed order."""
+        return [
+            FilterPickerConfig(
+                filter_window_s=fw,
+                longterm_window_s=lt,
+                t_up_s=tu,
+                threshold_1=s1,
+                threshold_2=s2,
+            )
+            for fw in self.filter_window_s
+            for lt in self.longterm_window_s
+            for tu in self.t_up_s
+            for s1 in self.threshold_1
+            for s2 in self.threshold_2
+            if s2 <= s1
+        ]
+
+
+class FilterPickerTuningConfig(StrictModel):
+    label: str = Field(pattern=NAME_PATTERN)
+    catalog: str = Field(description="Catalogue file, relative to the repository root")
+    picker: str = Field(description="Picker config whose trace QC defines the usable traces")
+    tolerance_ms: float = Field(gt=0, description="A pick within this of first_break_ms is a hit")
+    grid: FilterPickerGridConfig
+    gathers: list[str] = Field(min_length=1, description="Catalogue IDs of the tuning gathers")
+
+    @model_validator(mode="after")
+    def _unique(self) -> FilterPickerTuningConfig:
+        if len(set(self.gathers)) != len(self.gathers):
+            raise ValueError("A gather is listed twice.")
+        return self
+
+
 # --- config files -------------------------------------------------------------------------------
 
 

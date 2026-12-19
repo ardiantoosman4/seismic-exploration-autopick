@@ -2,7 +2,7 @@
 
 **Milestone:** M5 · **Status:** [Deviation 1](#deviation-1-a-one-sided-likelihood) adopted
 ([R-009](../../decisions/R-009-one-sided-onset-likelihood.md)), rerun reported; [amendment 1](#amendment-1-filterpicker)
-([R-010](../../decisions/R-010-filterpicker-comparison.md)) decided · **Design approved by owner:** 2026-12-19,
+([R-010](../../decisions/R-010-filterpicker-comparison.md)) reported · **Design approved by owner:** 2026-12-19,
 including the seven design choices listed under *Method*
 
 ## Objective
@@ -436,5 +436,54 @@ results are reported.
 
 ### Results of amendment 1
 
-Pending the run.
+**Evidence:** run [`20261219-141057-amendment1`](evidence/20261219-141057-amendment1/), from commit
+`44188d4` with a clean working tree (macOS). Every number below is in its `metrics.json`. The
+apparent velocities are fitted to its per-trace picks.
+
+**Validity of the run:**
+- Both checks pass.
+- $\Lambda$'s picks are identical, trace by trace, to those of run `20261219-140034-deviation1`.
+  So the [results of deviation 1](#results-of-deviation-1) stand for $\Lambda$.
+
+**FilterPicker against `first_break_ms`**, without a filter. Coverage is the share of all 201
+traces with a pick. The band-pass variant gives nearly the same numbers on the clean gathers.
+
+| Gather | SNR (dB) | Coverage | MAE (ms) | Median signed (ms) | Within 5 ms |
+|---|---|---|---|---|---|
+| `flat_two_layer_minimum_phase` | clean | 1.000 | 308.02 | −347.04 | 0.00 |
+| `flat_two_layer_minimum_phase_dead` | clean | 0.960 | 305.14 | −344.71 | 0.00 |
+| `flat_two_layer_minimum_phase_snr20` | 20 | 0.005 (1 trace) | 8.67 | −8.67 | 0.00 |
+| `flat_two_layer_minimum_phase_snr10`, `_snr5`, `_snr0` | 10, 5, 0 | 0.000 | — | — | — |
+| `topo_dip_undulating_minimum_phase` | clean | 1.000 | 333.84 | −354.79 | 0.00 |
+| `topo_dip_undulating_minimum_phase_dead` | clean | 0.960 | 331.43 | −347.43 | 0.00 |
+| `topo_dip_undulating_minimum_phase_snr20` | 20 | 0.010 (2 traces) | 4.05 | −4.05 | 1.00 |
+| `topo_dip_undulating_minimum_phase_snr10`, `_snr5`, `_snr0` | 10, 5, 0 | 0.000 | — | — | — |
+
+On the Ricker gather `topo_dip_undulating`, coverage is 0.945. The median signed error is
+−458.80 ms against `first_break_ms` and −387.95 ms against `waveform_onset_ms`, and no pick is
+within 5 ms.
+
+**Findings**
+
+1. **On the clean gathers, every FilterPicker pick comes before the arrival,** by a median of
+   347 ms (flat) and 355 ms (undulating).
+   - Its characteristic function does not depend on scale, so it triggers on the faint energy
+     ahead of the arrival.
+   - That energy forms a linear event. Fitted against offset from 400 m on, the picks have an
+     apparent velocity of 2370 m/s and an intercept of −148 ms on the flat gather. On the
+     undulating gather they give 2272 and 2774 m/s, with intercepts of −202 and −156 ms, on the
+     two sides of the shot.
+   - An event that would reach the shot before the shot fires is not physical. Its cause is not
+     known here: it is a question for forward-modelling-seismic. $\Lambda$'s early picks on
+     the clean gathers (11 to 14 ms) may come from the same energy.
+2. **On the noisy copies, FilterPicker almost never picks:** 1 or 2 traces of 201 at 20 dB, and
+   none at 10 dB or below.
+   - A pick needs the characteristic function's mean over `t_up_s` to exceed S2 = 10.
+   - With the 50 ms long-term window, the running mean and deviation adapt within a period of
+     the 12 Hz wavelet, so that mean stays below 10.
+   - The few picks it does make at 20 dB are within 9 ms of `first_break_ms`.
+3. **With these settings $\Lambda$ does better on every gather.** This is not a fair verdict on
+   FilterPicker:
+   - its settings are not tuned;
+   - the records leave less than 100 ms before the earliest arrivals for its long-term window.
 

@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from sepick.evaluation.accuracy import accuracy
+from sepick.evaluation.accuracy import accuracy, hit_share
 from sepick.evaluation.coverage import coverage, qc_agreement
 
 DT = 1e-3
@@ -47,3 +47,10 @@ def test_coverage_and_qc_agreement() -> None:
     assert qc_agreement(np.zeros(2, dtype=bool), np.array([1, 2]), set()).exact
     with pytest.raises(ValueError, match="not in the gather"):
         qc_agreement(np.zeros(1, dtype=bool), np.array([1]), {9})
+
+
+def test_hit_share_counts_unpicked_traces_as_misses() -> None:
+    pick = np.array([0.100, 0.2049, np.nan, 0.300, 0.5])
+    reference = np.array([0.100, 0.200, 0.300, 0.320, np.nan])
+    assert hit_share(pick, reference, DT, tolerance_s=0.005) == pytest.approx(0.5)
+    assert np.isnan(hit_share(pick, np.full(5, np.nan), DT, 0.005))

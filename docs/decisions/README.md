@@ -25,6 +25,7 @@ decided here.
 | [R-008](R-008-dataset-splits.md) | Dataset splits: every gather on hand is for development; one model, one split | Research | Accepted | 2026-12-19 |
 | [R-009](R-009-one-sided-onset-likelihood.md) | The single-trace onset likelihood allows only a rise in variance (Q-008) | Research | Accepted | 2026-12-19 |
 | [R-010](R-010-filterpicker-comparison.md) | FilterPicker is scored beside the onset likelihood in M5 | Research | Accepted | 2026-12-19 |
+| [R-011](R-011-filterpicker-tuning.md) | FilterPicker's settings are tuned on development gathers by hits | Research | Accepted | 2026-12-19 |
 | [S-001](S-001-environment.md) | Environment: Python 3.11 with uv, on macOS and Windows | Software | Accepted | 2026-12-19 |
 | [S-002](S-002-architecture.md) | Package architecture and import rules | Software | Accepted | 2026-12-19 |
 | [S-003](S-003-data-figure-evidence-policy.md) | Data, figure and evidence policy | Software | Accepted | 2026-12-19 |
