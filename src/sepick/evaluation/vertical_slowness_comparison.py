@@ -284,12 +284,67 @@ def decide(
     }
 
 
-# --- check on a provided gather (design step 6) -------------------------------------------------
+# --- check on a provided gather (design step 6; amendment 2, R-005) -----------------------------
+
+DIRECT_PATH = "direct"
+ALONG_SURFACE_PATH = "direct along the surface"
+REFRACTED_PREFIX = "refracted"
+PROVIDED_REGIMES = (*REGIMES, "direct_straight", "direct_along_surface")
+"""Regimes of a provided branch with reference paths: direct pairs are also split into straight
+and along the surface (either receiver's path runs along the surface)."""
+
+
+class SlownessRequiredError(ValueError):
+    """A provided branch that is not flat has no reference slowness: p_x cannot be obtained."""
+
+
+def path_kind(label: str) -> str:
+    """'straight', 'along_surface', 'refracted' or 'other' for a reference path label
+    (data/README.md, *Optional slowness and path columns*)."""
+    text = label.strip()
+    if text == DIRECT_PATH:
+        return "straight"
+    if text == ALONG_SURFACE_PATH:
+        return "along_surface"
+    if text.startswith(REFRACTED_PREFIX):
+        return "refracted"
+    return "other"
+
+
+def path_pair_regimes(kinds: list[str]) -> dict[str, NDArray[np.bool_]]:
+    """Masks over the pairs of adjacent receivers, by the kinds of :func:`path_kind`: 'direct'
+    (both direct), 'refracted' (both refracted), 'crossover' (one direct, one refracted), and
+    the direct pairs split into 'direct_straight' and 'direct_along_surface'. A pair with an
+    'other' receiver is in none of them."""
+    kind = np.asarray(kinds)
+    direct = np.isin(kind, ("straight", "along_surface"))
+    refracted = kind == "refracted"
+    along = kind == "along_surface"
+    both_direct = direct[:-1] & direct[1:]
+    return {
+        "direct": both_direct,
+        "refracted": refracted[:-1] & refracted[1:],
+        "crossover": (direct[:-1] & refracted[1:]) | (refracted[:-1] & direct[1:]),
+        "direct_straight": both_direct & ~(along[:-1] | along[1:]),
+        "direct_along_surface": both_direct & (along[:-1] | along[1:]),
+    }
+
+
+def branch_px(side: str, dtdx_s_per_m: ArrayLike) -> NDArray[np.float64]:
+    """p_x = ∂T/∂u (s/m) on a branch from ∂T/∂x along the profile: u grows with x on the right
+    of the shot and against it on the left (notation.md)."""
+    dtdx = np.asarray(dtdx_s_per_m, dtype=np.float64)
+    if side == "right":
+        return dtdx
+    if side == "left":
+        return -dtdx
+    raise ValueError(f"Unknown branch side {side!r}: expected 'left' or 'right'.")
 
 
 def central_difference_px(u: ArrayLike, t: ArrayLike) -> NDArray[np.float64]:
     """p_x at each receiver (s/m) from times t (s) at horizontal distances u (m):
-    (t_(j+1) - t_(j-1)) / (u_(j+1) - u_(j-1)) inside the branch, one-sided at its two ends."""
+    (t_(j+1) - t_(j-1)) / (u_(j+1) - u_(j-1)) inside the branch, one-sided at its two ends.
+    This is p_x = ∂T/∂u only when the receivers share one elevation (R-005)."""
     u_arr = np.asarray(u, dtype=np.float64)
     t_arr = np.asarray(t, dtype=np.float64)
     if u_arr.shape != t_arr.shape or u_arr.size < 2:
@@ -301,38 +356,105 @@ def central_difference_px(u: ArrayLike, t: ArrayLike) -> NDArray[np.float64]:
     return px
 
 
+def _abs_statistics(values: NDArray[np.float64]) -> dict[str, float | int]:
+    """Pair count, 95th percentile and maximum of |values| (NaN for no pairs)."""
+    a = np.abs(values)
+    if a.size == 0:
+        return {"n_pairs": 0, "p95_abs": float("nan"), "max_abs": float("nan")}
+    p95, largest = float(np.percentile(a, 95)), float(a.max())
+    return {"n_pairs": int(a.size), "p95_abs": p95, "max_abs": largest}
+
+
 def reference_branch_statistics(
-    branch: Branch, source_z: float, times_s: ArrayLike, threshold_ms: float
+    branch: Branch,
+    source_z: float,
+    times_s: ArrayLike,
+    threshold_ms: float,
+    dtdx_s_per_m: ArrayLike | None = None,
+    dtdz_s_per_m: ArrayLike | None = None,
+    paths: list[str] | tuple[str, ...] | None = None,
 ) -> dict:
     """Predicted against reference increments for one branch of a provided gather, per model,
-    with the parameters estimated from the reference times. ``times_s`` holds the reference time
-    of each receiver of the branch (NaN where there is none; those receivers are left out). The
-    regime of each receiver follows the estimated u_c."""
+    with the parameters estimated from p_x (kinematics.md §5.2).
+
+    ``times_s`` holds the reference time of each receiver of the branch (s; NaN where there is
+    none). ``dtdx_s_per_m`` and ``dtdz_s_per_m`` are the reference travel-time gradient ∂T/∂x and
+    ∂T/∂z (z the elevation), and ``paths`` the reference path labels, per receiver. Receivers
+    without a time, or without a slowness when slownesses are given, are left out.
+
+    - p_x: from ∂T/∂x (:func:`branch_px`); without it, the central difference of the times, which
+      is p_x only on a flat branch. A branch that is not flat raises SlownessRequiredError.
+    - Regimes: from the paths (:func:`path_pair_regimes`); without them, from the estimated u_c.
+    - With the reference slowness, also the signed formulation with the reference p̄_x and
+      p̄_z,j (the validity check of amendment 2) and each model's |p̂_z,j - p̄_z,j| (s/m)."""
     times = np.asarray(times_s, dtype=np.float64)
+    has_slowness = dtdx_s_per_m is not None and dtdz_s_per_m is not None
     keep = np.isfinite(times)
+    if has_slowness:
+        dtdx = np.asarray(dtdx_s_per_m, dtype=np.float64)
+        dtdz = np.asarray(dtdz_s_per_m, dtype=np.float64)
+        keep &= np.isfinite(dtdx) & np.isfinite(dtdz)
     u, z, t = branch.u[keep], branch.z[keep], times[keep]
-    px = central_difference_px(u, t)
+    if has_slowness:
+        px = branch_px(branch.side, dtdx[keep])
+        pz_reference = dtdz[keep]
+    else:
+        if np.ptp(z) > 0.0:
+            raise SlownessRequiredError(
+                f"The {branch.side} branch is not flat (elevations span {np.ptp(z):.3g} m), so "
+                "the slope of the reference times is not p_x. Give the reference file the "
+                "travel-time gradient columns (data/README.md, *Optional slowness and path "
+                "columns*)."
+            )
+        px = central_difference_px(u, t)
+        pz_reference = None
     parameters = estimate_parameters(u, px)
-    regime = pair_regime(u >= parameters.u_crossover)
+    if paths is None:
+        masks = {name: pair_regime(u >= parameters.u_crossover) == name for name in REGIMES}
+        kinds = None
+    else:
+        kinds = [path_kind(label) for label, k in zip(paths, keep, strict=True) if k]
+        masks = path_pair_regimes(kinds)
     reference_increment = np.diff(t)
     px_mean, du, dz = adjacent_mean(px), np.diff(u), np.diff(z)
+    pz_model = {m: pair_vertical_slowness(m, u, z, source_z, parameters) for m in MODELS}
     residual = {
-        m: signed_increment(px_mean, du, dz, pair_vertical_slowness(m, u, z, source_z, parameters))
-        - reference_increment
-        for m in MODELS
+        m: signed_increment(px_mean, du, dz, pz_model[m]) - reference_increment for m in MODELS
     }
     stacked = np.vstack([residual[m] for m in MODELS])
-    return {
+    result: dict = {
         "n_receivers": int(keep.sum()),
         "n_receivers_without_reference": int(np.count_nonzero(~keep)),
         "parameters": parameter_record(parameters),
         "model_spread_ms": float(np.max(np.ptp(stacked, axis=0))) * 1e3,
         "all_pairs": {m: residual_statistics(r, threshold_ms) for m, r in residual.items()},
         "regimes": {
-            regime_name: {
-                m: residual_statistics(r[regime == regime_name], threshold_ms)
-                for m, r in residual.items()
-            }
-            for regime_name in REGIMES
+            name: {m: residual_statistics(r[mask], threshold_ms) for m, r in residual.items()}
+            for name, mask in masks.items()
         },
+        "px_source": "reference slowness" if has_slowness else "central difference",
+        "regime_source": "estimated u_crossover" if paths is None else "reference paths",
     }
+    if kinds is not None:
+        refracted_u = u[np.asarray(kinds) == "refracted"]
+        result["first_refracted_u_m"] = float(refracted_u.min()) if refracted_u.size else None
+        result["n_receivers_by_path"] = {
+            kind: kinds.count(kind) for kind in ("straight", "along_surface", "refracted", "other")
+        }
+        result["n_pairs_unclassified"] = int(
+            np.count_nonzero(~(masks["direct"] | masks["refracted"] | masks["crossover"]))
+        )
+    if pz_reference is not None:
+        pz_pair_reference = adjacent_mean(pz_reference)
+        reference_residual = signed_increment(px_mean, du, dz, pz_pair_reference) - (
+            reference_increment
+        )
+        result["reference_slowness"] = {
+            name: residual_statistics(reference_residual[mask], threshold_ms)
+            for name, mask in masks.items()
+        }
+        result["pz_deviation_s_per_m"] = {
+            name: {m: _abs_statistics(pz_model[m][mask] - pz_pair_reference[mask]) for m in MODELS}
+            for name, mask in masks.items()
+        }
+    return result

@@ -12,7 +12,7 @@ milestone.
 |---|---|---|
 | Input and geometry | `io/segy_reader.py` | Read SEG-Y shot gathers with ObsPy: samples, sample interval, first-sample time, IDs, coordinates, elevations, dead-trace codes |
 | | `io/geometry.py` | Profile coordinate, receiver ordering, split-spread branches, signed Δu and Δz, validity mask |
-| | `io/picks.py` | Read reference first-break files; write picks in the V5 §15 format |
+| | `io/picks.py` | Read reference first-break files, with their optional slowness and path columns; write picks in the V5 §15 format |
 | Preprocessing | `preprocessing/filtering.py`, `trace_qc.py`, `envelope.py` | Band-pass filtering, trace quality control, envelopes |
 | Waveform evidence | `likelihood/single_trace.py` | Single-trace onset likelihood (V5 §5) |
 | | `likelihood/onset_persistence.py` | Normalized evidence, persistence, late-pick penalty (V5 §6) |

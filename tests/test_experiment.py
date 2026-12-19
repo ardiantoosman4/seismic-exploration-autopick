@@ -105,7 +105,7 @@ def test_crossover_repeats_the_geometry_validation_scenarios() -> None:
     for name in ("model", "receivers", "source", "surfaces", "variations"):
         assert getattr(m3, name) == getattr(m1, name), name
     assert m3.adequacy_p95_ms == m1.adequacy_p95_ms
-    assert m3.provided_gather.segy == m1.provided_gather.segy
+    assert m3.provided_gathers[0].segy == m1.provided_gather.segy  # the flat gather stays (R-005)
     assert m3.robustness_regimes == ["direct"]  # amendment 1 (R-004)
 
 

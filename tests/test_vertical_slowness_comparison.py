@@ -8,6 +8,8 @@ import pytest
 from sepick.evaluation.moveout_comparison import GaussianFeature, Surface
 from sepick.evaluation.vertical_slowness_comparison import (
     CASES,
+    SlownessRequiredError,
+    branch_px,
     c2b_exact_deviation,
     c3b_exact_deviation,
     central_difference_px,
@@ -16,6 +18,8 @@ from sepick.evaluation.vertical_slowness_comparison import (
     gradient_regularity,
     model_spread,
     model_statistics,
+    path_kind,
+    path_pair_regimes,
     perturbed_parameters,
     reference_branch_statistics,
     summarise_model_fits,
@@ -149,6 +153,82 @@ def test_reference_branch_on_closed_form_times() -> None:
     refracted = result["regimes"]["refracted"]["C1"]
     assert refracted["p95_abs_ms"] < 1e-9 < refracted["max_abs_ms"]
     assert result["all_pairs"]["C2b"]["n_pairs"] == len(branch) - 2
+
+
+UNDULATING = Surface(amplitude_m=5.0, wavelength_m=2000.0)
+
+
+def both_branches(surface: Surface, spacing: float = 10.0):  # noqa: ANN201
+    c = np.arange(0.0, 4000.0 + spacing / 2, spacing)
+    left, right, _ = split_branches(c, surface.elevation(c), np.ones(c.size, bool), 2000.0)
+    return left, right, float(surface.elevation(2000.0)) - 10.0
+
+
+def closed_form_reference(branch, source_z: float):  # noqa: ANN001, ANN201
+    """Times, ∂T/∂x, ∂T/∂z and path labels as a reference file would give them: ∂T/∂x is the
+    opposite of p_x on the left of the shot, and branch_px turns it back."""
+    arrivals = first_arrivals(branch.u, branch.z, source_z, MODEL)
+    paths = ["refracted through layer 'r'" if r else "direct" for r in arrivals.refracted]
+    return arrivals, branch_px(branch.side, arrivals.px), arrivals.pz, paths
+
+
+def test_branch_px_follows_the_side() -> None:
+    dtdx = np.array([-4e-4, 5e-4])
+    np.testing.assert_array_equal(branch_px("right", dtdx), dtdx)
+    np.testing.assert_array_equal(branch_px("left", dtdx), -dtdx)
+    with pytest.raises(ValueError, match="left' or 'right"):
+        branch_px("centre", dtdx)
+
+
+def test_path_kinds_and_pair_regimes() -> None:
+    labels = ["direct", "direct along the surface", "refracted through layer 'b'", "x", " "]
+    assert [path_kind(label) for label in labels] == [
+        "straight",
+        "along_surface",
+        "refracted",
+        "other",
+        "other",
+    ]
+    kinds = ["straight", "straight", "along_surface", "refracted", "refracted", "other", "straight"]
+    masks = path_pair_regimes(kinds)
+    assert masks["direct"].tolist() == [True, True, False, False, False, False]
+    assert masks["direct_straight"].tolist() == [True, False, False, False, False, False]
+    assert masks["direct_along_surface"].tolist() == [False, True, False, False, False, False]
+    assert masks["crossover"].tolist() == [False, False, True, False, False, False]
+    assert masks["refracted"].tolist() == [False, False, False, True, False, False]
+
+
+@pytest.mark.parametrize("side", ["left", "right"])
+def test_reference_branch_with_reference_slowness(side: str) -> None:
+    left, right, source_z = both_branches(UNDULATING)
+    branch = left if side == "left" else right
+    arrivals, dtdx, pz, paths = closed_form_reference(branch, source_z)
+    times = arrivals.travel_time.copy()
+    dtdx[3] = np.nan  # a receiver without a slowness is left out, like one without a time
+
+    result = reference_branch_statistics(branch, source_z, times, 0.25, dtdx, pz, paths)
+
+    assert result["px_source"] == "reference slowness"
+    assert result["regime_source"] == "reference paths"
+    assert result["n_receivers_without_reference"] == 1
+    assert result["first_refracted_u_m"] == pytest.approx(branch.u[arrivals.refracted].min())
+    assert result["n_receivers_by_path"]["refracted"] == int(arrivals.refracted.sum())
+    for regime in ("direct", "refracted"):
+        assert result["reference_slowness"][regime]["fits"]
+        assert result["regimes"][regime]["C3b"]["fits"]
+    assert result["regimes"]["direct_along_surface"]["C3b"]["n_pairs"] == 0
+    assert result["pz_deviation_s_per_m"]["refracted"]["C2b"]["max_abs"] < 1e-5
+
+    # With the other sign every p_x is negative, and the estimate refuses the branch.
+    with pytest.raises(ValueError, match="no refracted regime"):
+        reference_branch_statistics(branch, source_z, times, 0.25, -dtdx, pz, paths)
+
+
+def test_non_flat_branch_needs_the_reference_slowness() -> None:
+    _, right, source_z = both_branches(UNDULATING)
+    times = first_arrivals(right.u, right.z, source_z, MODEL).travel_time
+    with pytest.raises(SlownessRequiredError, match="not flat"):
+        reference_branch_statistics(right, source_z, times, 0.25)
 
 
 def test_robustness_on_direct_pairs_only() -> None:

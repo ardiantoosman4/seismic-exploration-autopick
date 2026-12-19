@@ -1,7 +1,8 @@
 # crossover
 
 **Milestone:** M3 (kinematic part; the picking part follows in M8) · **Status:** Reported,
-with [amendment 1](#amendment-1-candidate-c3b-and-robustness-on-direct-pairs) ·
+with [amendment 1](#amendment-1-candidate-c3b-and-robustness-on-direct-pairs);
+[amendment 2](#amendment-2-non-flat-provided-gathers) approved, not yet run ·
 **Design approved by owner:** 2026-12-19, with C1, C2a and C2b as candidates and C3e held back
 
 ## Objective
@@ -477,4 +478,85 @@ refracted branch in that case.
 
 None. A run from the uncommitted working tree (`20261219-114713-amendment1`) checked the code
 before the commit. It is not evidence. Its metrics are identical to the evidence run's.
+
+## Amendment 2: non-flat provided gathers
+
+**Decided by owner:** 2026-12-19
+([R-005](../../decisions/R-005-crossover-amendment-non-flat-reference.md)). Fixed before the
+amended run.
+
+### Why
+
+On a non-flat gather, the central difference of the reference times is not $p_x$. Along the
+surface the slope of the times is $p_x+p_z\,\mathrm dz/\mathrm du$, so the predicted increment
+would count the topography twice. A check run on `topo_dip_undulating` (not evidence) showed it.
+C2a, with $\hat p_z=0$ on direct pairs, came out best only because its prediction re-adds the
+reference times.
+
+### What changes
+
+1. **Provided gathers become a list** (`provided_gathers` in the config, label `amendment2`):
+   - `data/synthetic/flat_two_layer_minimum_phase/`, unchanged, with the same reference file;
+   - `data/synthetic/topo_dip_undulating/`, copied from forward-modelling-seismic run
+     `topo_dip_undulating-20261206-150934` once its reference file has the slowness and path
+     columns. Its model: an undulating surface (±25 m, 1500 m wavelength), a top layer at
+     1600 m/s over a 5° dipping interface, then 2400 and 3200 m/s. The shot is at 1500 m, 10 m
+     deep, with 100 receivers 15 m apart on each side.
+2. **$p_x$ from the reference file.** Its optional columns give the gradient of the first-arrival
+   time at each receiver, $\partial T/\partial x$ and $\partial T/\partial z$ ($z$ the elevation,
+   positive up; [format](../../../data/README.md#reference-first-break-times)). On a branch,
+   $p_x=\partial T/\partial x$ on the right and $-\partial T/\partial x$ on the left, so that it is
+   $\partial T/\partial u$. $\bar p_x$ is the mean over the pair, as in the analytic part.
+   - The central difference stays allowed only on a branch whose receivers all share one
+     elevation, where it is $p_x$. The flat gather's file has no slowness columns, so it is
+     scored as before.
+   - Any other branch without the columns is refused, and the run stops with a message naming
+     the columns.
+3. **Regimes from the reference paths.** With a path column, a pair is:
+   - **direct** when both first arrivals are direct, reported in total and split into
+     **straight** and **along the surface** (a path wrapping around a trough);
+   - **refracted** when both are refracted;
+   - **crossover** when the two differ.
+
+   The models still take $\hat v_1$, $\hat v_2$ and $\hat u_c$ estimated from $p_x$
+   (kinematics.md §5.2). The report gives $\hat u_c$ against the first receiver whose reference
+   path is refracted. Without a path column, the regime follows $\hat u_c$, as before.
+4. **Vertical-slowness diagnostic.** For each model, the 95th percentile and maximum of
+   $\lvert\hat p_{z,j}-\bar p_{z,j}^{\,\text{ref}}\rvert$ per regime. Here
+   $\bar p_{z,j}^{\,\text{ref}}$ is the mean of the reference $p_z$ at the two receivers.
+5. **The selection rule is unchanged** (R-004). It is applied to the analytic scenarios, which
+   are not changed. The provided-gather results are reported for the R- record that selects
+   the model.
+
+### Hypothesis
+
+1. **C3b fits the straight direct pairs and the refracted pairs** of both branches of
+   `topo_dip_undulating`.
+2. **C3b also fits the pairs along the surface,** with a 95th percentile below 0.15 ms.
+   - The surface slope is at most $2\pi\cdot25/1500\approx0.105$, so $|\Delta z|\le1.6$ m
+     between receivers.
+   - A ray along the surface has $p_z=s/(v_1\sqrt{1+s^2})$, with $s$ the outward surface slope.
+   - Taking that as the true $p_z$ at every receiver more than 300 m from the shot, C3b's
+     error $\lvert\bar p_{z,j}-\bar p_{z,j}^{\,\text{ref}}\rvert\,\lvert\Delta z_j\rvert$ is at most 0.12 ms.
+     The first troughs are 375 m (right) and 1125 m (left) from the shot, so every path along the
+     surface lies beyond 300 m.
+3. **The crossover estimate.**
+   - On the left branch, the only one with refracted arrivals, $\hat u_c$ is within one receiver
+     interval of the first refracted receiver.
+   - On the right branch every first arrival is direct. If $p_x$ dips near the far end, the
+     estimator will still report a crossover, because its rule (kinematics.md §5.2) has no
+     minimum contrast between $1/v_1$ and $1/v_2$. That would be a finding for how the picker
+     estimates its parameters (M7 or M8), not a model failure.
+
+### Additional validity checks
+
+A failure is a bug, not a result:
+- **On each branch with slowness columns:** with the reference $\bar p_x$ and
+  $\bar p_{z,j}^{\,\text{ref}}$, the signed formulation fits the straight direct pairs and the
+  refracted pairs (95th percentile of $\lvert r_j\rvert$ within 0.25 ms).
+- **The flat gather's results** equal those of run `20261219-114858-amendment1`.
+- **The analytic part** (every scenario statistic, the fit summaries and the decision) equals
+  that of run `20261219-114858-amendment1`.
+
+The last two are checked by comparing the two `metrics.json` files, and reported here.
 

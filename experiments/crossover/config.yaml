@@ -1,8 +1,8 @@
-# crossover: design approved 2026-12-19, amendment 1 decided 2026-12-19 (R-004)
-# (docs/experiments/crossover/README.md).
+# crossover: design approved 2026-12-19; amendment 1 (R-004) and amendment 2 (R-005) decided
+# 2026-12-19 (docs/experiments/crossover/README.md).
 # Units: m, m/s, ms. Elevations positive up. Positions are profile coordinates.
 # The scenarios repeat those of experiments/geometry_validation/config.yaml.
-label: amendment1
+label: amendment2
 
 model:
   v1: 1500.0
@@ -44,6 +44,10 @@ velocity_perturbation: 0.05  # v1 and v2 times 0.95 and 1.05
 crossover_shift_receivers: 2 # u_c two receiver intervals nearer and farther
 robustness_regimes: [direct] # amendment 1 (R-004); the approved design used [direct, refracted]
 
-provided_gather:             # forward-modelling-seismic examples/flat_two_layer_minimum_phase.yaml
-  segy: data/synthetic/flat_two_layer_minimum_phase/flat_two_layer_minimum_phase.sgy
-  reference: data/synthetic/flat_two_layer_minimum_phase/flat_two_layer_minimum_phase.firstbreaks.csv
+provided_gathers:            # a list from amendment 2 (R-005)
+  # forward-modelling-seismic examples/flat_two_layer_minimum_phase.yaml; flat, no slowness columns
+  - segy: data/synthetic/flat_two_layer_minimum_phase/flat_two_layer_minimum_phase.sgy
+    reference: data/synthetic/flat_two_layer_minimum_phase/flat_two_layer_minimum_phase.firstbreaks.csv
+  # forward-modelling-seismic examples/topo_dip_undulating.yaml, run topo_dip_undulating-20261206-150934
+  - segy: data/synthetic/topo_dip_undulating/topo_dip_undulating.sgy
+    reference: data/synthetic/topo_dip_undulating/topo_dip_undulating.firstbreaks.csv

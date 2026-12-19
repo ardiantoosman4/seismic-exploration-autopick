@@ -18,6 +18,7 @@ import numpy as np
 
 from sepick.evaluation.moveout_comparison import GaussianFeature, Surface
 from sepick.evaluation.vertical_slowness_comparison import (
+    SlownessRequiredError,
     c2b_exact_deviation,
     c3b_exact_deviation,
     compare_models,
@@ -69,11 +70,17 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     args = parser.parse_args(argv)
     config = load_config(args.config, CrossoverConfig)
-    segy_path = repository_path(ROOT, config.provided_gather.segy)
-    reference_path = repository_path(ROOT, config.provided_gather.reference)
+    gather_paths = [
+        (repository_path(ROOT, g.segy), repository_path(ROOT, g.reference))
+        for g in config.provided_gathers
+    ]
 
     run = start_run(
-        ROOT, EXPERIMENT, config, config.label, inputs=[args.config, segy_path, reference_path]
+        ROOT,
+        EXPERIMENT,
+        config,
+        config.label,
+        inputs=[args.config, *(path for pair in gather_paths for path in pair)],
     )
     log = run.logger
 
@@ -148,25 +155,60 @@ def main(argv: list[str] | None = None) -> int:
                     )
                 log.info("%s: %d branch(es)", key, len(comparisons))
 
-    gather = read_shot_gather(segy_path)
-    geometry = spread_geometry(gather)
-    times = read_reference_times(reference_path).lookup(gather.shot_id, gather.receiver_id)
-    provided_branches: dict[str, dict] = {}
-    for branch in (geometry.left, geometry.right):
-        if len(branch) < 3:
-            continue
-        try:
-            provided_branches[branch.side] = reference_branch_statistics(
-                branch, geometry.source_z, times[branch.index], config.adequacy_p95_ms
-            )
-        except ValueError as exc:  # e.g. a short branch that never reaches the head wave
-            provided_branches[branch.side] = {"n_receivers": len(branch), "skipped": str(exc)}
-        log.info("provided gather, %s branch: %d receivers", branch.side, len(branch))
-    provided = {
-        "segy": config.provided_gather.segy,
-        "n_receivers_at_source": int(geometry.at_source.size),
-        "branches": provided_branches,
-    }
+    provided: dict[str, dict] = {}
+    reference_slowness_checks: dict[str, dict] = {}
+    for gather_config, (segy_path, reference_path) in zip(
+        config.provided_gathers, gather_paths, strict=True
+    ):
+        name = segy_path.stem
+        gather = read_shot_gather(segy_path)
+        geometry = spread_geometry(gather)
+        reference = read_reference_times(reference_path)
+        times = reference.lookup(gather.shot_id, gather.receiver_id)
+        dtdx = dtdz = None
+        if reference.has_slowness:
+            dtdx, dtdz = reference.lookup_slowness(gather.shot_id, gather.receiver_id)
+        paths = reference.lookup_path(gather.shot_id, gather.receiver_id)
+        branches: dict[str, dict] = {}
+        for branch in (geometry.left, geometry.right):
+            if len(branch) < 3:
+                continue
+            try:
+                branches[branch.side] = reference_branch_statistics(
+                    branch,
+                    geometry.source_z,
+                    times[branch.index],
+                    config.adequacy_p95_ms,
+                    None if dtdx is None else dtdx[branch.index],
+                    None if dtdz is None else dtdz[branch.index],
+                    None if paths is None else [paths[i] for i in branch.index],
+                )
+            except SlownessRequiredError:
+                raise  # a non-flat branch without reference slowness cannot be scored (R-005)
+            except ValueError as exc:  # e.g. a short branch that never reaches the head wave
+                branches[branch.side] = {"n_receivers": len(branch), "skipped": str(exc)}
+                continue
+            log.info("provided gather %s, %s branch: %d receivers", name, branch.side, len(branch))
+            if "reference_slowness" in branches[branch.side]:
+                fits = branches[branch.side]["reference_slowness"]
+                reference_slowness_checks[f"{name}/{branch.side}"] = {
+                    regime: fits[regime]["p95_abs_ms"]
+                    for regime in ("direct_straight", "refracted")
+                    if fits[regime]["n_pairs"]
+                }
+        provided[name] = {
+            "segy": gather_config.segy,
+            "reference": gather_config.reference,
+            "reference_has_slowness": reference.has_slowness,
+            "reference_has_paths": paths is not None,
+            "reference_comments": list(reference.comments),
+            "n_receivers_at_source": int(geometry.at_source.size),
+            "branches": branches,
+        }
+    reference_slowness_p95 = max(
+        (p95 for entry in reference_slowness_checks.values() for p95 in entry.values()),
+        default=0.0,
+    )
 
     checks = {
         "c2b_exact_parameters_equal_exact_pz": {
@@ -194,6 +236,11 @@ def main(argv: list[str] | None = None) -> int:
             and flat_v2 <= ESTIMATE_LIMIT_RELATIVE
             and flat_crossover <= CROSSOVER_LIMIT_INTERVALS,
         },
+        "provided_reference_slowness_fits": {
+            "p95_abs_ms": reference_slowness_checks,
+            "limit_ms": config.adequacy_p95_ms,
+            "passed": reference_slowness_p95 <= config.adequacy_p95_ms,
+        },
     }
     passed = all(c["passed"] for c in checks.values())
     for name, check in checks.items():
@@ -217,7 +264,7 @@ def main(argv: list[str] | None = None) -> int:
                 name: summarise_model_fits(stats) for name, stats in by_surface.items()
             },
             "decision_rule": decision,
-            "provided_gather": provided,
+            "provided_gathers": provided,
             "scenarios": scenarios,
         }
     )

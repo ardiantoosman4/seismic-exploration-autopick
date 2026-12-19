@@ -1,7 +1,7 @@
 # Project Status
 
 **Updated:** 2026-12-19 · **Active milestone:** M3, Vertical-slowness model selection (next
-task: the R- decision that selects C3b, for the owner to approve)
+task: run amendment 2 of `crossover` once forward-modelling-seismic writes the slowness columns)
 
 This is the only file that records milestone progress and what has been validated. The
 milestones and phases follow Research Plan V5 §17, as changed by [R-002](docs/decisions/R-002-no-eikonal-no-synthetic-generation.md) (no eikonal
@@ -53,13 +53,20 @@ same commit as the work it describes.
   then decided [amendment 1](docs/experiments/crossover/README.md#amendment-1-candidate-c3b-and-robustness-on-direct-pairs) ([R-004](docs/decisions/R-004-crossover-amendment-c3b.md)): candidate C3b, which averages C2b's
   $\hat p_z$ over each pair (V5 §4.4, Model C3), and robustness judged on direct pairs. Its
   promoted run `20261219-114858-amendment1` ([results](docs/experiments/crossover/README.md#results-of-amendment-1)) selects C3b under the amended
-  rule.
-- **Next:** the R- decision that selects the model (Q-001), for the owner to approve.
-- **Data on hand (local, not committed):** `data/synthetic/flat_two_layer_minimum_phase/`, one
-  forward-modelling gather with closed-form reference first breaks (Q-002).
-- **Blocked:** accuracy metrics on non-flat and real gathers, and the data part of M3, wait for
-  reference first-break files (Q-002). The one gather on hand is flat, so it cannot tell the
-  vertical-slowness models apart.
+  rule. The owner then decided [amendment 2](docs/experiments/crossover/README.md#amendment-2-non-flat-provided-gathers) ([R-005](docs/decisions/R-005-crossover-amendment-non-flat-reference.md)): the non-flat
+  gather `topo_dip_undulating`, scored with the reference travel-time gradient and path kinds.
+  Its code is written and unit-tested; it is not committed.
+- **Next:**
+  1. forward-modelling-seismic adds the slowness and path columns to its reference files;
+  2. run amendment 2, promote it and report it;
+  3. the R- decision that selects the model (Q-001, R-006), for the owner to approve.
+- **Data on hand (local, not committed):**
+  - `data/synthetic/flat_two_layer_minimum_phase/`, a flat forward-modelling gather with
+    closed-form reference first breaks;
+  - `data/synthetic/topo_dip_undulating/`, a non-flat one with reference first breaks from the
+    forward-modelling Phase 11 solver (commit `631c8d4`), still without the slowness columns.
+- **Blocked:** accuracy metrics on real gathers wait for reference first-break files (Q-002).
+  The data part of M3 waits for the slowness columns.
 
 ## Milestones
 
@@ -151,7 +158,8 @@ same commit as the work it describes.
     increments is reported for C1 and C2, per branch. The only such gather is flat, where every
     model predicts the same increments; a meaningful test needs non-flat gathers (Q-002).
     Progress: reported for that gather's right branch ([provided gather](docs/experiments/crossover/README.md#provided-gather));
-    its left branch cannot be assessed.
+    its left branch cannot be assessed. [Amendment 2](docs/experiments/crossover/README.md#amendment-2-non-flat-provided-gathers) ([R-005](docs/decisions/R-005-crossover-amendment-non-flat-reference.md)) adds the
+    non-flat `topo_dip_undulating`; it waits for the reference slowness columns.
   - [x] The V5 §4.4 decision rule is applied, including "highly irregular gradient → reassess the
     local linear formulation". C3 is evaluated only if C1 and C2 fail. Evidence: applied to C1,
     C2a and C2b ([decision rule](docs/experiments/crossover/README.md#the-decision-rule)); none passes. The owner then added the
@@ -160,16 +168,22 @@ same commit as the work it describes.
     [`20261219-114858-amendment1`](docs/experiments/crossover/evidence/20261219-114858-amendment1/), commit `f026da1`).
   - [ ] The selected model is recorded as an R- decision, with links to the evidence.
 - **Experiments and docs:** [crossover](docs/experiments/crossover/README.md) (design approved 2026-12-19; reported;
-  [amendment 1](docs/experiments/crossover/README.md#amendment-1-candidate-c3b-and-robustness-on-direct-pairs) decided 2026-12-19, reported);
+  [amendment 1](docs/experiments/crossover/README.md#amendment-1-candidate-c3b-and-robustness-on-direct-pairs) decided 2026-12-19, reported;
+  [amendment 2](docs/experiments/crossover/README.md#amendment-2-non-flat-provided-gathers) decided 2026-12-19, not yet run);
   [kinematics.md §5](docs/research/kinematics.md#5-obtaining-the-vertical-slowness-without-an-eikonal-solver-options-for-q-001)
   (the Q-001 options).
 - **Evidence:** the analytic criterion above, and runs
   [`20261219-113729-baseline`](docs/experiments/crossover/evidence/20261219-113729-baseline/) (commit `5545efe`) and
   [`20261219-114858-amendment1`](docs/experiments/crossover/evidence/20261219-114858-amendment1/) (commit `f026da1`), both from a clean tree. The code is tested in
   `tests/test_vertical_slowness.py` and `tests/test_vertical_slowness_comparison.py`.
-- **Outstanding issues:** the data part needs reference files (Q-002). On the one provided gather,
-  only the right branch can be assessed: the left branch ends 190 m from the shot, before the head
-  wave arrives first.
+- **Outstanding issues:**
+  - The data part waits for the slowness and path columns in forward-modelling-seismic's
+    reference files.
+  - On the flat gather, only the right branch can be assessed: the left branch ends 190 m from
+    the shot, before the head wave arrives first.
+  - A check run on `topo_dip_undulating` (not evidence) found a crossover estimate on its right
+    branch, where every first arrival is direct. The estimate rule of kinematics.md §5.2 has no
+    minimum slowness contrast. Amendment 2 reports it.
 
 ### M4: Dataset preparation
 
@@ -312,7 +326,7 @@ same commit as the work it describes.
 | ID | Question | Blocks | Resolved by |
 |---|---|---|---|
 | Q-001 | How to obtain $\hat p_z$ without an eikonal solver. [kinematics.md §5](docs/research/kinematics.md#5-obtaining-the-vertical-slowness-without-an-eikonal-solver-options-for-q-001) sets out the options (C1, C2a, C2b; C3e held back), each estimated from the gather's own apparent slownesses; the `crossover` experiment compares them. Its [results](docs/experiments/crossover/README.md#conclusions-and-decisions): no candidate meets the decision rule; C2b misses only on surface C2. The owner chose $\hat p_z$ as the mean over the pair, candidate C3b ([R-004](docs/decisions/R-004-crossover-amendment-c3b.md)); the amended run selects C3b ([results](docs/experiments/crossover/README.md#results-of-amendment-1)). | M3 | The owner, by approving the selecting R- decision |
-| Q-002 | Reference first-break files for the provided gathers ([format](data/README.md#reference-first-break-times)). Flat synthetic models: forward-modelling-seismic writes `<gather>.firstbreaks.csv` with closed-form first arrivals (its D-016, provisional, 2026-12-19). Non-flat models wait for its Phase 11 travel-time solver. Real gathers: no source yet. | Accuracy metrics in M3 and M5–M11 on non-flat and real gathers | forward-modelling-seismic Phase 11 (non-flat synthetic); the owner (real) |
+| Q-002 | Reference first-break files for the provided gathers ([format](data/README.md#reference-first-break-times)). Flat synthetic models: forward-modelling-seismic writes `<gather>.firstbreaks.csv` with closed-form first arrivals (its D-016, provisional, 2026-12-19). Non-flat models: its Phase 11 travel-time solver writes the file (commit `631c8d4`, 2026-12-19); slowness and path columns requested for M3 ([R-005](docs/decisions/R-005-crossover-amendment-non-flat-reference.md)). Real gathers: no source yet. | Accuracy metrics in M3 and M5–M11 on non-flat and real gathers | forward-modelling-seismic (slowness columns); the owner (real) |
 | Q-003 | SEG-Y files with several shots: group traces by field record number | Real data (M11) | The owner, once the real-data format is known |
 | Q-004 | Which instant a reference time marks (the wavefront travel time, or the visible onset of the wavelet), and how the evaluation accounts for it. The forward-modelling files carry both: `first_break_ms` (kinematic) and `waveform_onset_ms`, whose measured lag is in that project's D-016. | Accuracy comparisons | The owner, with M4 |
 | Q-005 | How the V5 §9.4 gap-dependent tolerances apply under Option A, where every transition links adjacent receivers | M8 | M8 design |

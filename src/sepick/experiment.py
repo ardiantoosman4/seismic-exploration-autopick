@@ -137,7 +137,9 @@ class CrossoverConfig(AnalyticScenariosConfig):
         min_length=1,
         description="Regimes judged for robustness; [direct] from amendment 1 (R-004)",
     )
-    provided_gather: ReferenceGatherConfig
+    provided_gathers: list[ReferenceGatherConfig] = Field(
+        min_length=1, description="Provided gathers; a list from amendment 2 (R-005)"
+    )
 
 
 # --- config files -------------------------------------------------------------------------------

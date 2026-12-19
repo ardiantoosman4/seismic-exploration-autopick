@@ -125,9 +125,9 @@ Rules:
 - **Times** are given to at least 0.001 ms (three decimals). They are relative to the source
   origin time, **not to the first sample**. The two differ whenever the delay recording time is
   non-zero; forward-modelling gathers, for example, start before the shot.
-- **Optional columns** are allowed and ignored by the evaluation. For example, a signed `offset_m`
-  helps a quick check by eye, and forward-modelling-seismic adds `waveform_onset_ms`, the visible
-  onset on its simulated trace.
+- **Optional columns** are allowed. The evaluation reads the three below, and ignores any other.
+  For example, a signed `offset_m` helps a quick check by eye, and forward-modelling-seismic adds
+  `waveform_onset_ms`, the visible onset on its simulated trace.
 - **Provenance:** record what the times are and how they were produced:
   - `time_definition`: which instant they mark (see below);
   - `source`: for example the solver and its grid, an analytic formula, or manual picking.
@@ -141,6 +141,27 @@ Rules:
   # source: eikonal solver <name and version>, grid spacing 1 m
   shot_id,receiver_id,first_break_ms
   ```
+
+### Optional slowness and path columns
+
+A gather whose receivers are not all at one elevation needs the first two. The `crossover`
+experiment ([R-005](../docs/decisions/R-005-crossover-amendment-non-flat-reference.md)) refuses
+such a gather without them. forward-modelling-seismic writes all three, from its travel-time
+solver; its PLAN.md §8.3 is its own specification.
+
+| Column | Type | Meaning |
+|---|---|---|
+| `px_ms_per_m` | decimal | $\partial T/\partial x$ at the receiver, in ms per metre: the gradient of the first-arrival time along the profile coordinate $x$ of the trace headers, at fixed elevation |
+| `pz_ms_per_m` | decimal | $\partial T/\partial z$ at the receiver, in ms per metre, with $z$ the elevation (positive up) |
+| `path` | text | What kind of path arrives first: `direct`, `direct along the surface`, or a text starting with `refracted` |
+
+- An empty cell means no value, as for the times.
+- The two slownesses are the travel-time gradient of the first arrival, not the slope of the times
+  along the surface. Along a surface that is not flat, the slope also contains $p_z$ times the
+  surface slope.
+- sepick turns $\partial T/\partial x$ into $p_x=\partial T/\partial u$ for each branch: the same
+  sign on the right of the shot, the opposite on the left
+  ([notation.md](../docs/research/notation.md)).
 
 ### Which instant a reference time marks
 

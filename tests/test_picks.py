@@ -33,6 +33,32 @@ def test_format_1_with_comments_extra_columns_and_empty_cells(tmp_path: Path) ->
     assert np.isnan(looked_up[0]) and looked_up[1] == pytest.approx(0.148027)
     assert np.isnan(looked_up[2])  # no row
     assert np.isnan(reference.lookup(2, np.array([1]))).all()  # other shot
+    assert not reference.has_slowness and reference.lookup_path(1, np.array([1])) is None
+    with pytest.raises(ReferenceFileError, match="px_ms_per_m"):
+        reference.lookup_slowness(1, np.array([1]))
+
+
+def test_slowness_and_path_columns(tmp_path: Path) -> None:
+    path = write(
+        tmp_path,
+        "shot_id,receiver_id,first_break_ms,px_ms_per_m,pz_ms_per_m,path\n"
+        "1,1,20.0,-0.625000,0.012500,direct\n"
+        "1,2,10.0,,,\n"
+        "1,3,30.0,0.400000,-0.480000,refracted through layer 'sediment'\n",
+    )
+    reference = read_reference_times(path)
+
+    assert reference.has_slowness
+    dtdx, dtdz = reference.lookup_slowness(1, np.array([3, 1, 2, 7]))
+    np.testing.assert_allclose(dtdx[:2], [0.4e-3, -0.625e-3])  # ms/m -> s/m
+    np.testing.assert_allclose(dtdz[:2], [-0.48e-3, 0.0125e-3])
+    assert np.isnan(dtdx[2:]).all() and np.isnan(dtdz[2:]).all()  # empty cell; no row
+    assert reference.lookup_path(1, np.array([3, 1, 2, 7])) == (
+        "refracted through layer 'sediment'",
+        "direct",
+        "",
+        "",
+    )
 
 
 def test_crlf_line_endings(tmp_path: Path) -> None:
@@ -46,6 +72,8 @@ def test_crlf_line_endings(tmp_path: Path) -> None:
         ("shot_id;receiver_id;first_break_ms\n1;1;10,5\n", "missing column"),
         ("shot_id,receiver_id,first_break_ms\n1,1,10\n1,1,11\n", "appears twice"),
         ("shot_id,receiver_id,first_break_ms\n1,x,10\n", "line 2"),
+        ("shot_id,receiver_id,first_break_ms,px_ms_per_m\n1,1,10,0.5\n", "come together"),
+        ("shot_id,receiver_id,first_break_ms,px_ms_per_m,pz_ms_per_m\n1,1,10,0,5;\n", "line 2"),
     ],
 )
 def test_malformed_files_are_refused(tmp_path: Path, text: str, match: str) -> None:
