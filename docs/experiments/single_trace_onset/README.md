@@ -2,7 +2,7 @@
 
 **Milestone:** M5 · **Status:** [Deviation 1](#deviation-1-a-one-sided-likelihood) adopted
 ([R-009](../../decisions/R-009-one-sided-onset-likelihood.md)), rerun reported; [amendment 1](#amendment-1-filterpicker)
-([R-010](../../decisions/R-010-filterpicker-comparison.md)) reported · **Design approved by owner:** 2026-12-19,
+([R-010](../../decisions/R-010-filterpicker-comparison.md)) reported; [amendment 2](#amendment-2-tuned-filterpicker) ([R-011](../../decisions/R-011-filterpicker-tuning.md)) decided · **Design approved by owner:** 2026-12-19,
 including the seven design choices listed under *Method*
 
 ## Objective
@@ -436,6 +436,9 @@ results are reported.
 
 ### Results of amendment 1
 
+*FilterPicker's results are superseded by the [results of amendment 2](#results-of-amendment-2),
+which use tuned settings.*
+
 **Evidence:** run [`20261219-141057-amendment1`](evidence/20261219-141057-amendment1/), from commit
 `44188d4` with a clean working tree (macOS). Every number below is in its `metrics.json`. The
 apparent velocities are fitted to its per-trace picks.
@@ -486,4 +489,18 @@ within 5 ms.
    FilterPicker:
    - its settings are not tuned;
    - the records leave less than 100 ms before the earliest arrivals for its long-term window.
+
+## Amendment 2: tuned FilterPicker
+
+*Decided by the owner on 2026-12-19 ([R-011](../../decisions/R-011-filterpicker-tuning.md)).*
+- FilterPicker's settings are replaced by the best setting of
+  [`filter_picker_tuning`](../filter_picker_tuning/README.md#results): filter window 0.256 s,
+  long-term window 0.07 s, `t_up_s` 0.04 s, $S_1=5$, $S_2=3$.
+- Everything else is as in amendment 1. The config's label is `amendment2`.
+- The settings were chosen on the reported gathers, apart from the two dead-trace copies and the
+  Ricker gather. FilterPicker's numbers are therefore optimistic, while $\Lambda$ is not tuned.
+
+### Results of amendment 2
+
+Pending the run.
 

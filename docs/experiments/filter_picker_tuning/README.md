@@ -1,6 +1,6 @@
 # filter_picker_tuning
 
-**Milestone:** M5 · **Status:** Designed · **Design decided by owner:** 2026-12-19 ("Tune
+**Milestone:** M5 · **Status:** Reported · **Design decided by owner:** 2026-12-19 ("Tune
 FilterPicker", then "Hits over all traces"); [R-011](../../decisions/R-011-filterpicker-tuning.md)
 
 ## Objective
@@ -77,11 +77,56 @@ No figures.
 
 ## Results
 
-None yet.
+**Evidence:** run [`20261219-141845-baseline`](evidence/20261219-141845-baseline/), from commit
+`c327ad7` with a clean working tree (macOS). Every number below is in its `metrics.json`.
+
+The run checked all 20 hashes (10 SEG-Y files, 10 reference files), and all match.
+
+**The best setting** (setting 287 of 320):
+
+| `filter_window_s` | `longterm_window_s` | `t_up_s` | $S_1$ | $S_2$ |
+|---|---|---|---|---|
+| 0.256 s | 0.07 s | 0.04 s | 5 | 3 |
+
+- Its mean hits are 0.0398, with mean coverage 0.996 and mean MAE 247.70 ms.
+- Amendment 1's setting ranks 293rd, with mean hits 0.0010 and mean coverage 0.201.
+- 22 settings have no hits at all.
+
+**The best setting on each gather:** hits, coverage, MAE (ms) and median signed error (ms).
+
+| Gather | Hits | Coverage | MAE | Median signed |
+|---|---|---|---|---|
+| `flat_two_layer_minimum_phase` | 0.000 | 1.000 | 303.87 | −347.04 |
+| `flat_two_layer_minimum_phase_snr20` | 0.100 | 1.000 | 199.02 | +20.50 |
+| `flat_two_layer_minimum_phase_snr10` | 0.060 | 1.000 | 230.46 | +42.33 |
+| `flat_two_layer_minimum_phase_snr5` | 0.040 | 1.000 | 246.93 | +109.64 |
+| `flat_two_layer_minimum_phase_snr0` | 0.025 | 0.990 | 282.01 | +129.30 |
+| `topo_dip_undulating_minimum_phase` | 0.000 | 1.000 | 330.50 | −354.79 |
+| `topo_dip_undulating_minimum_phase_snr20` | 0.070 | 1.000 | 166.99 | +26.23 |
+| `topo_dip_undulating_minimum_phase_snr10` | 0.045 | 1.000 | 218.28 | +85.78 |
+| `topo_dip_undulating_minimum_phase_snr5` | 0.035 | 0.995 | 241.98 | +124.81 |
+| `topo_dip_undulating_minimum_phase_snr0` | 0.025 | 0.970 | 256.94 | +143.49 |
+
+**The best setting for each long-term window:**
+
+| `longterm_window_s` | Mean hits | Mean coverage | Mean MAE (ms) | `t_up_s`, $S_1$, $S_2$ |
+|---|---|---|---|---|
+| 0.02 s | 0.0383 | 0.989 | 280.2 | 0.04 s, 3, 3 |
+| 0.03 s | 0.0368 | 0.998 | 281.3 | 0.04 s, 3, 3 |
+| 0.05 s | 0.0368 | 1.000 | 294.1 | 0.04 s, 3, 3 |
+| 0.07 s | 0.0398 | 0.996 | 247.7 | 0.04 s, 5, 3 |
 
 ## Conclusions and decisions
 
-None yet.
+- **Tuning lowers the thresholds, from 10 and 10 to 5 and 3.** FilterPicker then picks almost
+  every noisy trace, instead of almost none.
+- **The gain is small.** Even the best setting picks only 2.5 to 10 % of the noisy traces within
+  5 ms, and none of the clean ones.
+  - As expected, no setting fixes the clean gathers: the picks stay about 350 ms early.
+  - The ranking is flat at the top. The four long-term windows give mean hits between 0.037
+    and 0.040.
+- **`single_trace_onset` reruns with the best setting** as
+  [amendment 2](../single_trace_onset/README.md#amendment-2-tuned-filterpicker) (R-011).
 
 ## Deviations from the design
 

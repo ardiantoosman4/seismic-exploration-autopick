@@ -1,7 +1,7 @@
 # Project Status
 
 **Updated:** 2026-12-19 · **Active milestone:** M5, Single-trace onset detection (next task: the
-run of `filter_picker_tuning`, R-011)
+rerun of `single_trace_onset` with the tuned FilterPicker, amendment 2)
 
 This is the only file that records milestone progress and what has been validated. The
 milestones and phases follow Research Plan V5 §17, as changed by [R-002](docs/decisions/R-002-no-eikonal-no-synthetic-generation.md) (no eikonal
@@ -96,7 +96,9 @@ same commit as the work it describes.
     - on the noisy copies it picks at most 2 traces of 201.
   - On the owner's request, [`filter_picker_tuning`](docs/experiments/filter_picker_tuning/README.md)
     tunes its settings on the development gathers ([R-011](docs/decisions/R-011-filterpicker-tuning.md)).
-    `single_trace_onset` then reruns with the best setting.
+    Run `20261219-141845-baseline` (commit `c327ad7`) chose long-term window 0.07 s, `t_up_s`
+    0.04 s and thresholds 5 and 3. With them, 0 to 10 % of each gather's traces are picked
+    within 5 ms. `single_trace_onset` reruns with them as amendment 2.
 - **Data on hand (local, not committed):**
   - `data/synthetic/flat_two_layer_minimum_phase/`, a flat forward-modelling gather with
     closed-form reference first breaks;

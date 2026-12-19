@@ -1,0 +1,65 @@
+experiment: filter_picker_tuning
+run: 20261219-141845-baseline
+command:
+- run.py
+git:
+  commit: c327ad7d2932959afe88b4c7e4dd3563be3e0b96
+  dirty: false
+versions:
+  sepick: 0.1.0
+  python: 3.11.17
+  numpy: 2.4.6
+  scipy: 1.17.1
+  obspy: 1.5.2
+  matplotlib: 3.11.2
+  pydantic: 2.14.4
+  pyyaml: 6.0.5
+platform: macOS-26.6.2-arm64-arm-64bit
+inputs:
+- path: configs/baseline.yaml
+  sha256: e523098d16ce37c796bb098fed3d7963499b08ed3a66014af5f853fba3a4440f
+- path: data/catalog.yaml
+  sha256: 054148428c45ecb2ca2d7756a17ba68dbdde858e0efa08d8be058e0b7d42627d
+- path: data/synthetic/flat_two_layer_minimum_phase/flat_two_layer_minimum_phase.sgy
+  sha256: d8ffb0049d8cd0c8085f68c4f513b7379ee5e166f8168b704d90898e2a4a782e
+- path: data/synthetic/flat_two_layer_minimum_phase/flat_two_layer_minimum_phase.firstbreaks.csv
+  sha256: 2ffcfcb89c3352304844ccfd10b451c7344b3e46f89820938ad4f7a1880545c2
+- path: data/synthetic/flat_two_layer_minimum_phase/flat_two_layer_minimum_phase_snr20.sgy
+  sha256: 8e98469395c8aa95b93a383c06b5deaa91c201ce325637214f1b622640625631
+- path: data/synthetic/flat_two_layer_minimum_phase/flat_two_layer_minimum_phase_snr20.firstbreaks.csv
+  sha256: 2ffcfcb89c3352304844ccfd10b451c7344b3e46f89820938ad4f7a1880545c2
+- path: data/synthetic/flat_two_layer_minimum_phase/flat_two_layer_minimum_phase_snr10.sgy
+  sha256: 718eacd685222edd18721f2c01a57f7783d3556c5d13f1183dfe787171c6ce82
+- path: data/synthetic/flat_two_layer_minimum_phase/flat_two_layer_minimum_phase_snr10.firstbreaks.csv
+  sha256: 2ffcfcb89c3352304844ccfd10b451c7344b3e46f89820938ad4f7a1880545c2
+- path: data/synthetic/flat_two_layer_minimum_phase/flat_two_layer_minimum_phase_snr5.sgy
+  sha256: 4a0dff5890f36815283ea7686da23176bad27c77699d57cd617fc95fa5e98cb5
+- path: data/synthetic/flat_two_layer_minimum_phase/flat_two_layer_minimum_phase_snr5.firstbreaks.csv
+  sha256: 2ffcfcb89c3352304844ccfd10b451c7344b3e46f89820938ad4f7a1880545c2
+- path: data/synthetic/flat_two_layer_minimum_phase/flat_two_layer_minimum_phase_snr0.sgy
+  sha256: 2aaf65ad736963462d332877658fa5d21875507797e51fcea50c4bdc5cca2d9d
+- path: data/synthetic/flat_two_layer_minimum_phase/flat_two_layer_minimum_phase_snr0.firstbreaks.csv
+  sha256: 2ffcfcb89c3352304844ccfd10b451c7344b3e46f89820938ad4f7a1880545c2
+- path: data/synthetic/topo_dip_undulating_minimum_phase/topo_dip_undulating_minimum_phase.sgy
+  sha256: ed8c08396779bc0717898c4b02087b52c83cccc27d14d76a7d974faf721d4b10
+- path: data/synthetic/topo_dip_undulating_minimum_phase/topo_dip_undulating_minimum_phase.firstbreaks.csv
+  sha256: 03f69f9844e68f88a0fa38750856dabc81371ce747ec79f76da8da785f2c5268
+- path: data/synthetic/topo_dip_undulating_minimum_phase/topo_dip_undulating_minimum_phase_snr20.sgy
+  sha256: 6528138194dc1675521e7345e6ba74572c80723738f5689a7fd897ccb43fb100
+- path: data/synthetic/topo_dip_undulating_minimum_phase/topo_dip_undulating_minimum_phase_snr20.firstbreaks.csv
+  sha256: 03f69f9844e68f88a0fa38750856dabc81371ce747ec79f76da8da785f2c5268
+- path: data/synthetic/topo_dip_undulating_minimum_phase/topo_dip_undulating_minimum_phase_snr10.sgy
+  sha256: 73b1eccfe5349781eb7e73540d48aed33fbf1f1277af0b1ba759743ecd91cd2a
+- path: data/synthetic/topo_dip_undulating_minimum_phase/topo_dip_undulating_minimum_phase_snr10.firstbreaks.csv
+  sha256: 03f69f9844e68f88a0fa38750856dabc81371ce747ec79f76da8da785f2c5268
+- path: data/synthetic/topo_dip_undulating_minimum_phase/topo_dip_undulating_minimum_phase_snr5.sgy
+  sha256: 9e5e63d4a80cf55841752ed442f9e4571ac3856b95ef3dfbe3323c6056d34d87
+- path: data/synthetic/topo_dip_undulating_minimum_phase/topo_dip_undulating_minimum_phase_snr5.firstbreaks.csv
+  sha256: 03f69f9844e68f88a0fa38750856dabc81371ce747ec79f76da8da785f2c5268
+- path: data/synthetic/topo_dip_undulating_minimum_phase/topo_dip_undulating_minimum_phase_snr0.sgy
+  sha256: ec2a7171004d2c641536d653c8cf70b9b32621d9166981dc4ba10d9078f1552c
+- path: data/synthetic/topo_dip_undulating_minimum_phase/topo_dip_undulating_minimum_phase_snr0.firstbreaks.csv
+  sha256: 03f69f9844e68f88a0fa38750856dabc81371ce747ec79f76da8da785f2c5268
+seeds: {}
+started: '2026-12-19T14:18:45+07:00'
+finished: '2026-12-19T14:37:37+07:00'

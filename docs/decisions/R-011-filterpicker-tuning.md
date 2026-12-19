@@ -36,7 +36,10 @@ over one picked trace can be small.
 ## Evidence
 
 - Owner decision in chat, 2026-12-19.
-- [filter_picker_tuning results](../experiments/filter_picker_tuning/README.md#results).
+- Run [`20261219-141845-baseline`](../experiments/filter_picker_tuning/evidence/20261219-141845-baseline/)
+  (commit `c327ad7`), [results](../experiments/filter_picker_tuning/README.md#results).
+  - The best setting is long-term window 0.07 s, `t_up_s` 0.04 s, $S_1=5$, $S_2=3$.
+  - Its mean hits are 0.0398, against 0.0010 for amendment 1's setting.
 
 ## Consequences
 
