@@ -1,0 +1,93 @@
+label: baseline
+model:
+  v1: 1500.0
+  v2: 2500.0
+  refractor_z: -300.0
+receivers:
+  first: 0.0
+  last: 4000.0
+  spacing: 10.0
+source:
+  positions:
+  - 2000.0
+  - 0.0
+  depth: 10.0
+surfaces:
+  A:
+    slope: 0.0
+    slope_origin: 0.0
+    amplitude: 0.0
+    wavelength: null
+    features: []
+  B1:
+    slope: 0.02
+    slope_origin: 2000.0
+    amplitude: 0.0
+    wavelength: null
+    features: []
+  B2:
+    slope: 0.05
+    slope_origin: 2000.0
+    amplitude: 0.0
+    wavelength: null
+    features: []
+  C1:
+    slope: 0.0
+    slope_origin: 0.0
+    amplitude: 10.0
+    wavelength: 400.0
+    features: []
+  C2:
+    slope: 0.0
+    slope_origin: 0.0
+    amplitude: 20.0
+    wavelength: 200.0
+    features: []
+  D:
+    slope: 0.0
+    slope_origin: 0.0
+    amplitude: 0.0
+    wavelength: null
+    features:
+    - centre: 1500.0
+      height: 40.0
+      sigma: 60.0
+    - centre: 2700.0
+      height: -40.0
+      sigma: 60.0
+variations:
+  spacing_5m:
+    spacing: 5.0
+    v2: null
+    refractor_z: null
+  spacing_25m:
+    spacing: 25.0
+    v2: null
+    refractor_z: null
+  v2_2000:
+    spacing: null
+    v2: 2000.0
+    refractor_z: null
+  v2_4000:
+    spacing: null
+    v2: 4000.0
+    refractor_z: null
+  refractor_200m:
+    spacing: null
+    v2: null
+    refractor_z: -200.0
+adequacy_p95_ms: 0.25
+flat_surface: A
+provided_gather:
+  segy: data/synthetic/flat_two_layer_minimum_phase/flat_two_layer_minimum_phase.sgy
+  reference: data/synthetic/flat_two_layer_minimum_phase/flat_two_layer_minimum_phase.firstbreaks.csv
+  model:
+    v1: 1500.0
+    v2: 2500.0
+    refractor_z: -300.0
+  receivers: 201
+  first_x: 0.0
+  spacing: 10.0
+  receiver_z: 0.0
+  source_x: 200.0
+  source_z: -10.0

@@ -1,7 +1,7 @@
 # Project Status
 
-**Updated:** 2026-12-19 · **Active milestone:** M1, Geometry validation (next task: commit the M1 code,
-then the evidence run of `geometry_validation`)
+**Updated:** 2026-12-19 · **Active milestone:** M1, Geometry validation (next task: owner review of M1;
+its criteria are met)
 
 This is the only file that records milestone progress and what has been validated. The
 milestones and phases follow Research Plan V5 §17, as changed by [R-002](docs/decisions/R-002-no-eikonal-no-synthetic-generation.md) (no eikonal
@@ -46,12 +46,10 @@ same commit as the work it describes.
 
 - **Done:** project scaffold (layout, uv environment, documentation, decision records,
   import-rule tests). This is not a milestone.
-- **Now:** M1. All its code is written and unit-tested. The `geometry_validation` design was
-  approved on 2026-12-19. A first run from an uncommitted working tree passed the design's
-  validity checks. It is not evidence: only a run from a clean tree can be promoted
-  ([conventions.md](docs/architecture/conventions.md#evidence-promotion)).
-- **Next:** commit; run `geometry_validation` again from the clean tree; promote its evidence and
-  write the results into the report.
+- **Now:** M1, every criterion met, awaiting the owner's review. The
+  [geometry_validation report](docs/experiments/geometry_validation/README.md#results) has the comparison, from promoted run
+  `20261219-111619-baseline`.
+- **Next:** after the review, M3. Its first step is Q-001, for which M1's results are input.
 - **Data on hand (local, not committed):** `data/synthetic/flat_two_layer_minimum_phase/`, one
   forward-modelling gather with closed-form reference first breaks (Q-002).
 - **Blocked:** accuracy metrics on non-flat and real gathers wait for reference first-break files
@@ -61,7 +59,7 @@ same commit as the work it describes.
 
 | ID | Phase | Milestone | Status | Evidence | Updated |
 |---|---|---|---|---|---|
-| M1 | 1 Establish the physics | Geometry validation | In progress | Tests (M1 block) | 2026-12-19 |
+| M1 | 1 Establish the physics | Geometry validation | In progress: criteria met, awaiting review | [Report](docs/experiments/geometry_validation/README.md#results); tests (M1 block) | 2026-12-19 |
 | M2 | 1 Establish the physics | Eikonal simulation | Dropped ([R-002](docs/decisions/R-002-no-eikonal-no-synthetic-generation.md)) | — | 2026-12-19 |
 | M3 | 1 Establish the physics | Vertical-slowness model selection (C1/C2/C3) | Not started | — | 2026-12-19 |
 | M4 | 2 Develop the picker | Dataset preparation | Not started | — | 2026-12-19 |
@@ -78,7 +76,7 @@ same commit as the work it describes.
 
 ### M1: Geometry validation
 
-- **Status:** In progress.
+- **Status:** In progress: criteria met, awaiting review.
 - **Objective:** read provided SEG-Y shot gathers with their actual geometry, and verify the
   horizontal, arc-length and signed moveout formulations against closed-form travel times
   (V5 §3, §4.1, §17 M1).
@@ -98,25 +96,28 @@ same commit as the work it describes.
     - the shot and receiver IDs and the dead-trace mask.
 
     Unit tests on SEG-Y files written in a temporary folder pass. Evidence:
-    `tests/test_segy_reader.py`.
+    `tests/test_segy_reader.py` (commit `e8265f0`).
   - [x] On a provided gather with known acquisition, the geometry read back matches it. For
     example, the forward-modelling `flat_two_layer` gather has 201 receivers 10 m apart and the
     source at x = 200 m. Evidence, on `data/synthetic/flat_two_layer_minimum_phase/`: the data
     tests `test_provided_gather_geometry` (`tests/test_segy_reader.py`) and
     `test_provided_gather_branches` (`tests/test_geometry.py`).
     `test_provided_reference_times_match_the_closed_form` (`tests/test_analytic.py`) also matches
-    its reference times.
+    its reference times (commit `e8265f0`). The evidence run repeats both checks.
   - [x] Geometry tests pass for split spread, end-on spread, irregular spacing, dead receivers
     kept in place, and sloping surfaces. They cover ordering, branches, and signed Δu and Δz.
-    Evidence: `tests/test_geometry.py`.
-  - [ ] The report carries out the comparison designed in
+    Evidence: `tests/test_geometry.py` (commit `e8265f0`).
+  - [x] The report carries out the comparison designed in
     [kinematics.md §3](docs/research/kinematics.md#3-milestone-1-comparison-design): each
-    formulation's predicted increments against the exact closed-form increments.
-- **Experiments and docs:** [geometry_validation](docs/experiments/geometry_validation/README.md)
-  (design approved 2026-12-19; no promoted run yet);
-  [docs/research/kinematics.md](docs/research/kinematics.md).
-- **Evidence:** the named tests above. The moveout and closed-form code is tested in
-  `tests/test_moveout.py` and `tests/test_analytic.py`; the comparison itself has no evidence yet.
+    formulation's predicted increments against the exact closed-form increments. Evidence:
+    [the report's results](docs/experiments/geometry_validation/README.md#results), from run
+    [`20261219-111619-baseline`](docs/experiments/geometry_validation/evidence/20261219-111619-baseline/)
+    (commit `e8265f0`, clean tree).
+- **Experiments and docs:** [geometry_validation](docs/experiments/geometry_validation/README.md) (design approved 2026-12-19;
+  reported); [docs/research/kinematics.md](docs/research/kinematics.md).
+- **Evidence:** the named tests above, and the promoted run. The moveout and closed-form code is
+  also tested in `tests/test_moveout.py`, `tests/test_analytic.py` and
+  `tests/test_moveout_comparison.py`.
 - **Outstanding issues:** SEG-Y files holding several shots (Q-003); receivers at the shot
   (Q-006).
 
@@ -287,7 +288,7 @@ same commit as the work it describes.
 
 | ID | Question | Blocks | Resolved by |
 |---|---|---|---|
-| Q-001 | How to obtain $\hat p_z$ without an eikonal solver. The proposal in [kinematics.md](docs/research/kinematics.md) §5 derives it from each gather's direct-wave and refracted apparent slownesses. | M3 | M1 analytic results, then the owner |
+| Q-001 | How to obtain $\hat p_z$ without an eikonal solver. The proposal in [kinematics.md](docs/research/kinematics.md) §5 derives it from each gather's direct-wave and refracted apparent slownesses. M1's results are available ([conclusions](docs/experiments/geometry_validation/README.md#conclusions-and-decisions)): $p_{z,r}$ is exact for the analytic model; $p_{z,d}=0$ fails on undulating ground. | M3 | The owner, in M3 |
 | Q-002 | Reference first-break files for the provided gathers ([format](data/README.md#reference-first-break-times)). Flat synthetic models: forward-modelling-seismic writes `<gather>.firstbreaks.csv` with closed-form first arrivals (its D-016, provisional, 2026-12-19). Non-flat models wait for its Phase 11 travel-time solver. Real gathers: no source yet. | Accuracy metrics in M3 and M5–M11 on non-flat and real gathers | forward-modelling-seismic Phase 11 (non-flat synthetic); the owner (real) |
 | Q-003 | SEG-Y files with several shots: group traces by field record number | Real data (M11) | The owner, once the real-data format is known |
 | Q-004 | Which instant a reference time marks (the wavefront travel time, or the visible onset of the wavelet), and how the evaluation accounts for it. The forward-modelling files carry both: `first_break_ms` (kinematic) and `waveform_onset_ms`, whose measured lag is in that project's D-016. | Accuracy comparisons | The owner, with M4 |
@@ -308,6 +309,7 @@ same commit as the work it describes.
 | Date | Milestone | Change | Evidence |
 |---|---|---|---|
 | 2026-12-19 | M1 | Not started → In progress | This STATUS update; tests named in the M1 block |
+| 2026-12-19 | M1 | In progress → In progress: criteria met, awaiting review | [Report](docs/experiments/geometry_validation/README.md#results), run `20261219-111619-baseline` |
 | 2026-12-19 | M2 | Not started → Dropped | [R-002](docs/decisions/R-002-no-eikonal-no-synthetic-generation.md) |
 | 2026-12-19 | M3 | Redefined: eikonal gradient analysis → vertical-slowness model selection without an eikonal solver | R-002 |
 | 2026-12-19 | M4 | Redefined: synthetic waveform generation → dataset preparation | R-002 |
