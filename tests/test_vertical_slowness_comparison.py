@@ -181,7 +181,13 @@ def test_branch_px_follows_the_side() -> None:
 
 
 def test_path_kinds_and_pair_regimes() -> None:
-    labels = ["direct", "direct along the surface", "refracted through layer 'b'", "x", " "]
+    labels = [
+        "direct",
+        "direct along the surface",
+        "refracted through layer 'b'",
+        "transmitted through layer 'a'",
+        " ",
+    ]
     assert [path_kind(label) for label in labels] == [
         "straight",
         "along_surface",

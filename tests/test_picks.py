@@ -1,4 +1,4 @@
-"""Reference first-break files, format 1 (data/README.md)."""
+"""Reference first-break files (data/README.md), with the optional columns of version 2."""
 
 from __future__ import annotations
 
@@ -41,7 +41,7 @@ def test_format_1_with_comments_extra_columns_and_empty_cells(tmp_path: Path) ->
 def test_slowness_and_path_columns(tmp_path: Path) -> None:
     path = write(
         tmp_path,
-        "shot_id,receiver_id,first_break_ms,px_ms_per_m,pz_ms_per_m,path\n"
+        "shot_id,receiver_id,first_break_ms,px_ms_per_m,pelev_ms_per_m,path\n"
         "1,1,20.0,-0.625000,0.012500,direct\n"
         "1,2,10.0,,,\n"
         "1,3,30.0,0.400000,-0.480000,refracted through layer 'sediment'\n",
@@ -73,7 +73,7 @@ def test_crlf_line_endings(tmp_path: Path) -> None:
         ("shot_id,receiver_id,first_break_ms\n1,1,10\n1,1,11\n", "appears twice"),
         ("shot_id,receiver_id,first_break_ms\n1,x,10\n", "line 2"),
         ("shot_id,receiver_id,first_break_ms,px_ms_per_m\n1,1,10,0.5\n", "come together"),
-        ("shot_id,receiver_id,first_break_ms,px_ms_per_m,pz_ms_per_m\n1,1,10,0,5;\n", "line 2"),
+        ("shot_id,receiver_id,first_break_ms,px_ms_per_m,pelev_ms_per_m\n1,1,10,0,5;\n", "line 2"),
     ],
 )
 def test_malformed_files_are_refused(tmp_path: Path, text: str, match: str) -> None:

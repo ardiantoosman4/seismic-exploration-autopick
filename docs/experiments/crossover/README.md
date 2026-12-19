@@ -504,7 +504,8 @@ reference times.
      deep, with 100 receivers 15 m apart on each side.
 2. **$p_x$ from the reference file.** Its optional columns give the gradient of the first-arrival
    time at each receiver, $\partial T/\partial x$ and $\partial T/\partial z$ ($z$ the elevation,
-   positive up; [format](../../../data/README.md#reference-first-break-times)). On a branch,
+   positive up), in the columns `px_ms_per_m` and `pelev_ms_per_m`, with the path kind in `path`
+   ([format](../../../data/README.md#optional-slowness-and-path-columns)). On a branch,
    $p_x=\partial T/\partial x$ on the right and $-\partial T/\partial x$ on the left, so that it is
    $\partial T/\partial u$. $\bar p_x$ is the mean over the pair, as in the analytic part.
    - The central difference stays allowed only on a branch whose receivers all share one
@@ -516,8 +517,9 @@ reference times.
    - **direct** when both first arrivals are direct, reported in total and split into
      **straight** and **along the surface** (a path wrapping around a trough);
    - **refracted** when both are refracted;
-   - **crossover** when the two differ.
+   - **crossover** when one is direct and the other refracted.
 
+   A pair with a transmitted path or no label is in no regime; the report counts such pairs.
    The models still take $\hat v_1$, $\hat v_2$ and $\hat u_c$ estimated from $p_x$
    (kinematics.md §5.2). The report gives $\hat u_c$ against the first receiver whose reference
    path is refracted. Without a path column, the regime follows $\hat u_c$, as before.

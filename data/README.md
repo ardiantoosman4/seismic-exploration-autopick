@@ -33,11 +33,11 @@ From Milestone 4, `data/catalog.yaml` registers every gather; its contents are d
 
 ### Example: use a gather from forward-modelling-seismic
 
-That project writes each gather as `<name>.sgy` with its record `<name>.yaml`. For flat-layered
-models it also writes reference first-break times as `<name>.firstbreaks.csv` in the
-[format below](#reference-first-break-times); its own specification is in its PLAN.md §8.3
-(decision D-016). Copy the files of one gather
-into a dataset folder here.
+That project writes each gather as `<name>.sgy` with its record `<name>.yaml`. It also writes
+reference first-break times as `<name>.firstbreaks.csv` in the
+[format below](#reference-first-break-times): closed-form for flat-layered models (its D-016),
+and from its travel-time solver for every other model (its Phase 11, D-018). Its own
+specification is in its PLAN.md §8.3. Copy the files of one gather into a dataset folder here.
 
 The commands below assume that:
 - the two projects sit side by side;
@@ -99,8 +99,10 @@ copy the clean gather's reference file and rename it `<name>_<label>.firstbreaks
 Reference times are optional. They are used to evaluate accuracy, by comparing sepick's picks with
 them. Without them, sepick still picks, but it can report only coverage and runtime.
 
-Provide one CSV file per SEG-Y file, named and placed as described above. This is format version 1,
-and it is the format forward-modelling-seismic writes (values illustrative):
+Provide one CSV file per SEG-Y file, named and placed as described above. This is format version
+1, the format forward-modelling-seismic writes (values illustrative). Its version 2 adds the
+[optional slowness and path columns](#optional-slowness-and-path-columns); sepick reads both
+versions the same way.
 
 ```csv
 shot_id,receiver_id,first_break_ms
@@ -146,16 +148,26 @@ Rules:
 
 A gather whose receivers are not all at one elevation needs the first two. The `crossover`
 experiment ([R-005](../docs/decisions/R-005-crossover-amendment-non-flat-reference.md)) refuses
-such a gather without them. forward-modelling-seismic writes all three, from its travel-time
-solver; its PLAN.md §8.3 is its own specification.
+such a gather without them. forward-modelling-seismic is adding all three, from its travel-time
+solver, as its format version 2 (proposed there, not yet written). Its PLAN.md §8.3 will be its
+own specification.
 
 | Column | Type | Meaning |
 |---|---|---|
 | `px_ms_per_m` | decimal | $\partial T/\partial x$ at the receiver, in ms per metre: the gradient of the first-arrival time along the profile coordinate $x$ of the trace headers, at fixed elevation |
-| `pz_ms_per_m` | decimal | $\partial T/\partial z$ at the receiver, in ms per metre, with $z$ the elevation (positive up) |
-| `path` | text | What kind of path arrives first: `direct`, `direct along the surface`, or a text starting with `refracted` |
+| `pelev_ms_per_m` | decimal | $\partial T/\partial z$ at the receiver, in ms per metre, with $z$ the elevation (positive up), as in the trace headers |
+| `path` | text | What kind of path arrives first (below) |
 
 - An empty cell means no value, as for the times.
+- **Path labels**, and how the evaluation counts them:
+  - `direct`: a straight path in the source's layer;
+  - `direct along the surface`: a path in the source's layer that runs along the surface, around
+    a trough;
+  - `refracted through layer '<name>'`: a path that enters a layer below the source's;
+  - `transmitted through layer '<name>'`: a path that enters only layers above the source's.
+    It counts as neither direct nor refracted, so its pairs are in no regime.
+
+  A layer name that contains a comma is quoted, as CSV requires.
 - The two slownesses are the travel-time gradient of the first arrival, not the slope of the times
   along the surface. Along a surface that is not flat, the slope also contains $p_z$ times the
   surface slope.

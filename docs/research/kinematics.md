@@ -129,8 +129,11 @@ Every option uses some of these, estimated along a branch:
 3. **Crossover $u_c$.** The start of the last run of receivers whose $p_x$ is below the midpoint
    $(1/\hat v_1+1/\hat v_2)/2$.
 
-In M3 the $p_x$ values come from the closed-form times (analytic part) or from reference times
-(data part). How the picker obtains them without picks (for example from the slant stack, or a
+In M3 the $p_x$ values come from the closed-form times (analytic part) or from the reference
+files (data part). There they are the reference travel-time gradient. Only on a flat branch may
+they be the central difference of the reference times, since along a slope that difference also
+contains $p_z$ times the slope
+([R-005](../decisions/R-005-crossover-amendment-non-flat-reference.md)). How the picker obtains them without picks (for example from the slant stack, or a
 first pass) is decided later, in M7 or M8.
 
 ### 5.3 A relation every option can use

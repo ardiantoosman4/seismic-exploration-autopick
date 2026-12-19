@@ -37,7 +37,9 @@ increment $\bar p_x\Delta u_j+\hat p_z\Delta z_j$ counts the topography twice. A
    - direct pairs: both receivers' first arrivals are direct, split into straight and along the
      surface;
    - refracted pairs: both are refracted;
-   - crossover pairs: the two differ.
+   - crossover pairs: one is direct, the other refracted.
+
+   A pair with any other path kind (a transmitted path, or no label) is in no regime.
 
    Without the column, the regime follows the estimated $u_c$, as before. The models still use
    parameters estimated from $p_x$ (kinematics.md §5.2). Their crossover estimate is reported

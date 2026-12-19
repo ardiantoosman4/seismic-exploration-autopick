@@ -300,7 +300,8 @@ class SlownessRequiredError(ValueError):
 
 def path_kind(label: str) -> str:
     """'straight', 'along_surface', 'refracted' or 'other' for a reference path label
-    (data/README.md, *Optional slowness and path columns*)."""
+    (data/README.md, *Optional slowness and path columns*). 'other' covers a transmitted path
+    (one that enters only layers above the source's) and an empty label."""
     text = label.strip()
     if text == DIRECT_PATH:
         return "straight"

@@ -1,13 +1,14 @@
-"""Reference first-break files, format 1 (data/README.md, *Reference first-break times*).
+"""Reference first-break files (data/README.md, *Reference first-break times*).
 
 Columns ``shot_id``, ``receiver_id`` and ``first_break_ms`` (ms after the source origin time; an
 empty cell means no value). Comment lines starting with ``#`` may precede the header. Times are
 returned in seconds after the source origin time.
 
 Optional columns read since amendment 2 of ``crossover`` (R-005; data/README.md, *Optional
-slowness and path columns*): ``px_ms_per_m`` and ``pz_ms_per_m``, the travel-time gradient
-∂T/∂x and ∂T/∂z (z the elevation, positive up), returned in s/m; and ``path``, the kind of first
-arrival. Other columns are ignored.
+slowness and path columns*), as forward-modelling-seismic's format version 2 writes them:
+``px_ms_per_m`` and ``pelev_ms_per_m``, the travel-time gradient ∂T/∂x and ∂T/∂z (z the
+elevation, positive up), returned in s/m; and ``path``, the kind of first arrival. Other columns
+are ignored, so version 1 and version 2 files are read the same way.
 
 Brought forward from M4 for the geometry check of M1; M4 adds the checks against a gather and
 writing picks in the V5 §15 format.
@@ -24,12 +25,12 @@ from numpy.typing import NDArray
 
 REQUIRED_COLUMNS = ("shot_id", "receiver_id", "first_break_ms")
 DTDX_COLUMN = "px_ms_per_m"
-DTDZ_COLUMN = "pz_ms_per_m"
+DTDZ_COLUMN = "pelev_ms_per_m"
 PATH_COLUMN = "path"
 
 
 class ReferenceFileError(ValueError):
-    """A reference first-break file does not follow format 1."""
+    """A reference first-break file does not follow the format of data/README.md."""
 
 
 @dataclass(frozen=True)
@@ -109,7 +110,7 @@ def read_reference_times(path: Path) -> ReferenceTimes:
     missing = [c for c in REQUIRED_COLUMNS if c not in columns]
     if missing:
         raise ReferenceFileError(
-            f"{path}: missing column(s) {missing}. Format 1 needs a header row with "
+            f"{path}: missing column(s) {missing}. The format needs a header row with "
             f"{', '.join(REQUIRED_COLUMNS)}, comma-separated (data/README.md)."
         )
 
