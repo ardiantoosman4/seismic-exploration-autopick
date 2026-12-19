@@ -1,0 +1,299 @@
+"""Experiment orchestration: YAML configs, run folders, manifests and metrics.
+
+docs/architecture/conventions.md, *Configuration* and *Run folders*. Each run writes a new folder
+``results/<experiment>/<YYYYmmdd-HHMMSS>-<label>/`` holding ``config.yaml`` (the resolved
+config), ``manifest.yaml`` (code version, environment, input hashes, times), ``metrics.json``,
+``figures/`` and ``logs/``. An existing folder is never overwritten.
+
+This module holds no scientific logic. Scientific functions never receive config objects.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import logging
+import math
+import platform
+import subprocess
+import sys
+from collections.abc import Sequence
+from dataclasses import dataclass, field
+from datetime import datetime
+from importlib import metadata
+from pathlib import Path
+from typing import Any, TypeVar
+
+import yaml
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
+
+import sepick
+
+PACKAGES = ("numpy", "scipy", "obspy", "matplotlib", "pydantic", "pyyaml")
+LOGGER_NAME = "sepick.run"
+
+ConfigT = TypeVar("ConfigT", bound=BaseModel)
+
+
+class ConfigError(ValueError):
+    """A config file is missing or does not match its schema."""
+
+
+class StrictModel(BaseModel):
+    """Base for config models: unknown keys are errors, so a typo never passes silently."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+
+# --- geometry_validation (docs/experiments/geometry_validation/README.md) -----------------------
+
+
+class VelocityModelConfig(StrictModel):
+    v1: float = Field(gt=0, description="Top-layer velocity (m/s)")
+    v2: float = Field(gt=0, description="Refractor velocity (m/s)")
+    refractor_z: float = Field(description="Refractor elevation (m, positive up)")
+
+
+class ReceiverLineConfig(StrictModel):
+    first: float = Field(description="Profile coordinate of the first receiver (m)")
+    last: float = Field(description="Profile coordinate of the last receiver (m)")
+    spacing: float = Field(gt=0, description="Receiver interval (m)")
+
+
+class SourceConfig(StrictModel):
+    positions: list[float] = Field(min_length=1, description="Profile coordinates (m)")
+    depth: float = Field(ge=0, description="Depth below the surface (m)")
+
+
+class GaussianFeatureConfig(StrictModel):
+    centre: float = Field(description="Profile coordinate (m)")
+    height: float = Field(description="Height (m); negative for a valley")
+    sigma: float = Field(gt=0, description="Standard deviation (m)")
+
+
+class SurfaceConfig(StrictModel):
+    slope: float = 0.0
+    slope_origin: float = 0.0
+    amplitude: float = 0.0
+    wavelength: float | None = Field(default=None, gt=0)
+    features: list[GaussianFeatureConfig] = Field(default_factory=list)
+
+
+class VariationConfig(StrictModel):
+    spacing: float | None = Field(default=None, gt=0)
+    v2: float | None = Field(default=None, gt=0)
+    refractor_z: float | None = None
+
+
+class ProvidedGatherConfig(StrictModel):
+    segy: str = Field(description="Path relative to the repository root, with '/'")
+    reference: str = Field(description="Reference first-break file, same rule")
+    model: VelocityModelConfig
+    receivers: int = Field(gt=1)
+    first_x: float
+    spacing: float = Field(gt=0)
+    receiver_z: float
+    source_x: float
+    source_z: float
+
+
+class GeometryValidationConfig(StrictModel):
+    label: str = Field(pattern=r"^[A-Za-z0-9_-]+$")
+    model: VelocityModelConfig
+    receivers: ReceiverLineConfig
+    source: SourceConfig
+    surfaces: dict[str, SurfaceConfig] = Field(min_length=1)
+    variations: dict[str, VariationConfig] = Field(default_factory=dict)
+    adequacy_p95_ms: float = Field(gt=0)
+    flat_surface: str = Field(description="Surface whose formulations must agree exactly")
+    provided_gather: ProvidedGatherConfig
+
+
+# --- config files -------------------------------------------------------------------------------
+
+
+def load_config(path: Path, model: type[ConfigT]) -> ConfigT:
+    """Read a YAML config and validate it against ``model``."""
+    path = Path(path)
+    if not path.is_file():
+        raise ConfigError(f"Config file not found: {path}.")
+    with path.open(encoding="utf-8") as f:
+        raw = yaml.safe_load(f)
+    try:
+        return model.model_validate(raw)
+    except ValidationError as exc:
+        raise ConfigError(f"{path} does not match {model.__name__}:\n{exc}") from exc
+
+
+def repository_path(root: Path, relative: str) -> Path:
+    """A config path: relative to the repository root, written with '/' on every platform."""
+    if "\\" in relative or Path(relative).is_absolute():
+        raise ConfigError(
+            f"Config path {relative!r} must be relative to the repository root and use '/'."
+        )
+    return root.joinpath(*relative.split("/"))
+
+
+# --- run folders --------------------------------------------------------------------------------
+
+
+@dataclass
+class Run:
+    """An open run folder. ``finish`` writes the metrics and completes the manifest."""
+
+    root: Path
+    experiment: str
+    folder: Path
+    started: datetime
+    manifest: dict[str, Any] = field(default_factory=dict)
+
+    @property
+    def figures(self) -> Path:
+        return self.folder / "figures"
+
+    @property
+    def logger(self) -> logging.Logger:
+        return logging.getLogger(LOGGER_NAME)
+
+    def finish(self, metrics: dict[str, Any]) -> None:
+        write_json(self.folder / "metrics.json", metrics)
+        self.manifest["finished"] = datetime.now().astimezone().isoformat(timespec="seconds")
+        write_yaml(self.folder / "manifest.yaml", self.manifest)
+        self.logger.info("Run finished: %s", self.folder)
+        for handler in list(self.logger.handlers):
+            handler.close()
+            self.logger.removeHandler(handler)
+
+
+def start_run(
+    root: Path,
+    experiment: str,
+    config: BaseModel,
+    label: str,
+    inputs: Sequence[Path] = (),
+    seeds: dict[str, int] | None = None,
+) -> Run:
+    """Create ``results/<experiment>/<YYYYmmdd-HHMMSS>-<label>/`` and write the resolved config
+    and a first manifest. Fails rather than overwrite an existing folder."""
+    started = datetime.now().astimezone()
+    folder = root / "results" / experiment / f"{started:%Y%m%d-%H%M%S}-{label}"
+    try:
+        folder.mkdir(parents=True, exist_ok=False)
+    except FileExistsError as exc:
+        raise FileExistsError(
+            f"Run folder {folder} already exists; runs never overwrite. Start the run again."
+        ) from exc
+    (folder / "figures").mkdir()
+    (folder / "logs").mkdir()
+
+    logger = logging.getLogger(LOGGER_NAME)
+    logger.setLevel(logging.INFO)
+    logger.propagate = False
+    for handler in (
+        logging.FileHandler(folder / "logs" / "run.log", encoding="utf-8"),
+        logging.StreamHandler(sys.stdout),
+    ):
+        handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
+        logger.addHandler(handler)
+
+    write_yaml(folder / "config.yaml", config.model_dump(mode="json"))
+    manifest = build_manifest(root, experiment, folder, started, inputs, seeds or {})
+    write_yaml(folder / "manifest.yaml", manifest)
+    logger.info(
+        "Run started: %s (git %s, dirty %s)",
+        folder,
+        manifest["git"]["commit"],
+        manifest["git"]["dirty"],
+    )
+    return Run(root=root, experiment=experiment, folder=folder, started=started, manifest=manifest)
+
+
+def build_manifest(
+    root: Path,
+    experiment: str,
+    folder: Path,
+    started: datetime,
+    inputs: Sequence[Path],
+    seeds: dict[str, int],
+) -> dict[str, Any]:
+    """Code version, environment, input hashes and times of a run (conventions.md)."""
+    versions = {"sepick": sepick.__version__, "python": platform.python_version()}
+    for name in PACKAGES:
+        try:
+            versions[name] = metadata.version(name)
+        except metadata.PackageNotFoundError:
+            versions[name] = "not installed"
+    return {
+        "experiment": experiment,
+        "run": folder.name,
+        "command": [Path(sys.argv[0]).name, *sys.argv[1:]],
+        "git": git_state(root),
+        "versions": versions,
+        "platform": platform.platform(),
+        "inputs": [{"path": _relative(path, root), "sha256": sha256(path)} for path in inputs],
+        "seeds": dict(seeds),
+        "started": started.isoformat(timespec="seconds"),
+        "finished": None,
+    }
+
+
+def git_state(root: Path) -> dict[str, Any]:
+    """Commit hash and dirty flag of the repository at ``root`` (untracked files count)."""
+
+    def git(*args: str) -> str | None:
+        try:
+            done = subprocess.run(
+                ["git", "-C", str(root), *args], capture_output=True, text=True, check=True
+            )
+        except (OSError, subprocess.CalledProcessError):
+            return None
+        return done.stdout.strip()
+
+    commit = git("rev-parse", "HEAD")
+    status = git("status", "--porcelain")
+    return {
+        "commit": commit or "unknown",
+        "dirty": True if status is None else bool(status),
+    }
+
+
+def sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with Path(path).open("rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def _relative(path: Path, root: Path) -> str:
+    try:
+        return Path(path).resolve().relative_to(root.resolve()).as_posix()
+    except ValueError:
+        return Path(path).as_posix()
+
+
+# --- writers ------------------------------------------------------------------------------------
+
+
+def to_plain(value: Any) -> Any:
+    """Plain JSON values: NumPy scalars to Python numbers, NaN and infinity to None."""
+    if isinstance(value, dict):
+        return {str(k): to_plain(v) for k, v in value.items()}
+    if isinstance(value, list | tuple):
+        return [to_plain(v) for v in value]
+    if hasattr(value, "item") and not isinstance(value, str | bytes):
+        value = value.item()
+    if isinstance(value, float) and not math.isfinite(value):
+        return None
+    return value
+
+
+def write_json(path: Path, data: dict[str, Any]) -> None:
+    with Path(path).open("w", encoding="utf-8", newline="\n") as f:
+        json.dump(to_plain(data), f, indent=2, allow_nan=False)
+        f.write("\n")
+
+
+def write_yaml(path: Path, data: dict[str, Any]) -> None:
+    with Path(path).open("w", encoding="utf-8", newline="\n") as f:
+        yaml.safe_dump(to_plain(data), f, sort_keys=False, allow_unicode=True)

@@ -1,6 +1,7 @@
 # Project Status
 
-**Updated:** 2026-12-19 · **Active milestone:** M1, Geometry validation (next task: SEG-Y reader)
+**Updated:** 2026-12-19 · **Active milestone:** M1, Geometry validation (next task: commit the M1 code,
+then the evidence run of `geometry_validation`)
 
 This is the only file that records milestone progress and what has been validated. The
 milestones and phases follow Research Plan V5 §17, as changed by [R-002](docs/decisions/R-002-no-eikonal-no-synthetic-generation.md) (no eikonal
@@ -45,8 +46,12 @@ same commit as the work it describes.
 
 - **Done:** project scaffold (layout, uv environment, documentation, decision records,
   import-rule tests). This is not a milestone.
-- **Now:** nothing in progress.
-- **Next:** M1, starting with the SEG-Y reader (deliverables below).
+- **Now:** M1. All its code is written and unit-tested. The `geometry_validation` design was
+  approved on 2026-12-19. A first run from an uncommitted working tree passed the design's
+  validity checks. It is not evidence: only a run from a clean tree can be promoted
+  ([conventions.md](docs/architecture/conventions.md#evidence-promotion)).
+- **Next:** commit; run `geometry_validation` again from the clean tree; promote its evidence and
+  write the results into the report.
 - **Data on hand (local, not committed):** `data/synthetic/flat_two_layer_minimum_phase/`, one
   forward-modelling gather with closed-form reference first breaks (Q-002).
 - **Blocked:** accuracy metrics on non-flat and real gathers wait for reference first-break files
@@ -56,7 +61,7 @@ same commit as the work it describes.
 
 | ID | Phase | Milestone | Status | Evidence | Updated |
 |---|---|---|---|---|---|
-| M1 | 1 Establish the physics | Geometry validation | Not started | — | 2026-12-19 |
+| M1 | 1 Establish the physics | Geometry validation | In progress | Tests (M1 block) | 2026-12-19 |
 | M2 | 1 Establish the physics | Eikonal simulation | Dropped ([R-002](docs/decisions/R-002-no-eikonal-no-synthetic-generation.md)) | — | 2026-12-19 |
 | M3 | 1 Establish the physics | Vertical-slowness model selection (C1/C2/C3) | Not started | — | 2026-12-19 |
 | M4 | 2 Develop the picker | Dataset preparation | Not started | — | 2026-12-19 |
@@ -73,7 +78,7 @@ same commit as the work it describes.
 
 ### M1: Geometry validation
 
-- **Status:** Not started.
+- **Status:** In progress.
 - **Objective:** read provided SEG-Y shot gathers with their actual geometry, and verify the
   horizontal, arc-length and signed moveout formulations against closed-form travel times
   (V5 §3, §4.1, §17 M1).
@@ -82,27 +87,38 @@ same commit as the work it describes.
   - `kinematics/horizontal_moveout.py`, `arc_length_moveout.py`, `signed_moveout.py` and
     `analytic.py`;
   - `experiment.py` (configs, run folders, manifests) and `plotting.py`;
+  - `evaluation/moveout_comparison.py`: the comparison itself, and the check on a provided gather;
+  - `io/picks.py`: the reference-file reader, brought forward from M4 for that check;
   - the `geometry_validation` experiment and its report.
 - **Acceptance criteria:**
-  - [ ] The reader returns:
+  - [x] The reader returns:
     - the samples and the sample interval;
     - the time of the first sample relative to the source (negative delays included);
     - source and receiver X, Y and elevation, with the header scalars applied;
     - the shot and receiver IDs and the dead-trace mask.
 
-    Unit tests on SEG-Y files written in a temporary folder pass.
-  - [ ] On a provided gather with known acquisition, the geometry read back matches it. For
+    Unit tests on SEG-Y files written in a temporary folder pass. Evidence:
+    `tests/test_segy_reader.py`.
+  - [x] On a provided gather with known acquisition, the geometry read back matches it. For
     example, the forward-modelling `flat_two_layer` gather has 201 receivers 10 m apart and the
-    source at x = 200 m.
-  - [ ] Geometry tests pass for split spread, end-on spread, irregular spacing, dead receivers
+    source at x = 200 m. Evidence, on `data/synthetic/flat_two_layer_minimum_phase/`: the data
+    tests `test_provided_gather_geometry` (`tests/test_segy_reader.py`) and
+    `test_provided_gather_branches` (`tests/test_geometry.py`).
+    `test_provided_reference_times_match_the_closed_form` (`tests/test_analytic.py`) also matches
+    its reference times.
+  - [x] Geometry tests pass for split spread, end-on spread, irregular spacing, dead receivers
     kept in place, and sloping surfaces. They cover ordering, branches, and signed Δu and Δz.
+    Evidence: `tests/test_geometry.py`.
   - [ ] The report carries out the comparison designed in
     [kinematics.md §3](docs/research/kinematics.md#3-milestone-1-comparison-design): each
     formulation's predicted increments against the exact closed-form increments.
-- **Experiments and docs:** `docs/experiments/geometry_validation/` (created when the milestone
-  starts); [docs/research/kinematics.md](docs/research/kinematics.md).
-- **Evidence:** none yet.
-- **Outstanding issues:** SEG-Y files holding several shots (Q-003).
+- **Experiments and docs:** [geometry_validation](docs/experiments/geometry_validation/README.md)
+  (design approved 2026-12-19; no promoted run yet);
+  [docs/research/kinematics.md](docs/research/kinematics.md).
+- **Evidence:** the named tests above. The moveout and closed-form code is tested in
+  `tests/test_moveout.py` and `tests/test_analytic.py`; the comparison itself has no evidence yet.
+- **Outstanding issues:** SEG-Y files holding several shots (Q-003); receivers at the shot
+  (Q-006).
 
 ### M2: Eikonal simulation
 
@@ -139,7 +155,8 @@ same commit as the work it describes.
 - **Deliverables:**
   - `data/catalog.yaml`, metadata only, committed. It lists each gather with its scenario, its
     reference file, its split and the SHA-256 hash of the file;
-  - `io/picks.py`: reading reference files.
+  - `io/picks.py`: the reference-file reader exists since M1; M4 adds the join to a gather's
+    traces and the mismatch report.
 - **Acceptance criteria:**
   - [ ] Every catalogued gather reads through `io/segy_reader.py`, and its hash is recorded.
   - [ ] Reference files in the [data/README.md](data/README.md) format are read and joined to
@@ -275,6 +292,7 @@ same commit as the work it describes.
 | Q-003 | SEG-Y files with several shots: group traces by field record number | Real data (M11) | The owner, once the real-data format is known |
 | Q-004 | Which instant a reference time marks (the wavefront travel time, or the visible onset of the wavelet), and how the evaluation accounts for it. The forward-modelling files carry both: `first_break_ms` (kinematic) and `waveform_onset_ms`, whose measured lag is in that project's D-016. | Accuracy comparisons | The owner, with M4 |
 | Q-005 | How the V5 §9.4 gap-dependent tolerances apply under Option A, where every transition links adjacent receivers | M8 | M8 design |
+| Q-006 | Which branch a receiver at zero horizontal offset from the shot belongs to. For now it belongs to neither (`io/geometry.py`, `at_source`). The provided flat gather has one (receiver 21). Proposal: it starts both branches as their first receiver, and M8 decides how its two picks are merged. | M8 | M8 design |
 
 ## Decision–evidence map
 
@@ -289,6 +307,7 @@ same commit as the work it describes.
 
 | Date | Milestone | Change | Evidence |
 |---|---|---|---|
+| 2026-12-19 | M1 | Not started → In progress | This STATUS update; tests named in the M1 block |
 | 2026-12-19 | M2 | Not started → Dropped | [R-002](docs/decisions/R-002-no-eikonal-no-synthetic-generation.md) |
 | 2026-12-19 | M3 | Redefined: eikonal gradient analysis → vertical-slowness model selection without an eikonal solver | R-002 |
 | 2026-12-19 | M4 | Redefined: synthetic waveform generation → dataset preparation | R-002 |

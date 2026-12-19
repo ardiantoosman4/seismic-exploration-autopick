@@ -154,7 +154,7 @@ The same commands work on macOS and Windows.
 | Fast tests that need no data | `uv run pytest -m "not slow and not data"` |
 | Lint | `uv run ruff check .` |
 | Format | `uv run ruff format .` |
-| Run an experiment (none exists yet) | `uv run python experiments/<name>/run.py experiments/<name>/config.yaml` |
+| Run an experiment (its `config.yaml`, or `--config <file>` for a variant) | `uv run python experiments/<name>/run.py` |
 
 Each experiment run writes a new local folder under `results/`. Its contents, and how a run becomes
 committed evidence, are in [conventions.md](docs/architecture/conventions.md#run-folders).

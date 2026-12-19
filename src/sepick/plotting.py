@@ -1,0 +1,121 @@
+"""Figures for experiment runs. Figures stay in the local run folder and are never committed
+(S-003); anyone can regenerate them from the run's commit and config.
+
+Colours: one fixed hue per moveout formulation, in the categorical order of the validated
+reference palette (dataviz skill; adjacent-pair colour-vision checks pass for these five). The
+exact (closed-form) values are drawn in the text colour. Every multi-series panel has a legend,
+and the run's metrics.json is the table view of the same numbers.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from pathlib import Path
+
+import matplotlib
+
+matplotlib.use("Agg")  # files only; no display needed on any platform
+
+import matplotlib.pyplot as plt  # noqa: E402
+import numpy as np  # noqa: E402
+
+from sepick.evaluation.moveout_comparison import FORMULATIONS, SIGNED, BranchComparison  # noqa: E402
+
+TEXT = "#191919"
+TEXT_SECONDARY = "#666666"
+GRID = "#e6e6e6"
+SERIES = {
+    "horizontal": "#257de0",
+    "arc_length": "#f47230",
+    "signed_exact_pz": "#00b894",
+    "signed_c2": "#f2a600",
+    "signed_c1": "#ee7fac",
+}
+LABELS = {
+    "horizontal": "horizontal",
+    "arc_length": "arc length",
+    "signed_exact_pz": "signed, exact $p_z$",
+    "signed_c2": "signed, C2 regime values",
+    "signed_c1": "signed, C1 best constant",
+}
+
+
+def _style(ax: plt.Axes, ylabel: str) -> None:
+    ax.set_ylabel(ylabel, color=TEXT)
+    ax.grid(True, color=GRID, linewidth=0.8)
+    ax.set_axisbelow(True)
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+    for side in ("left", "bottom"):
+        ax.spines[side].set_color(TEXT_SECONDARY)
+    ax.tick_params(colors=TEXT_SECONDARY, labelcolor=TEXT)
+
+
+def moveout_comparison_figure(
+    path: Path,
+    title: str,
+    comparisons: Sequence[BranchComparison],
+    source_z: float,
+) -> None:
+    """Five panels against signed offset (m): surface and source; first-arrival time; p_x; p_z
+    exact and the p̂_z of each signed formulation; residual of each formulation (ms). Dashed lines
+    mark the crossover of each branch; pairs whose first arrival is not exact are left out."""
+    fig, axes = plt.subplots(5, 1, figsize=(9, 13), sharex=True, constrained_layout=True)
+    surface_ax, time_ax, px_ax, pz_ax, residual_ax = axes
+    excluded, labelled = 0, False
+    for comparison in comparisons:
+        branch, arrivals = comparison.branch, comparison.arrivals
+        if len(branch) < 2:
+            continue
+        sign = -1.0 if branch.side == "left" else 1.0
+        offset = sign * branch.u
+        pair_offset = 0.5 * (offset[:-1] + offset[1:])
+        first = not labelled  # legend entries once
+        labelled = True
+
+        surface_ax.plot(offset, branch.z, color=TEXT, linewidth=2)
+        time_ax.plot(offset, arrivals.travel_time * 1e3, color=TEXT, linewidth=2)
+        px_ax.plot(offset, arrivals.px * 1e3, color=TEXT, linewidth=2)
+        pz_ax.plot(
+            offset, arrivals.pz * 1e3, color=TEXT, linewidth=2, label="exact" if first else None
+        )
+        for name in SIGNED[1:]:  # the exact-p_z variant is the mean of the black line
+            pz_ax.plot(
+                pair_offset,
+                comparison.pz_model[name] * 1e3,
+                color=SERIES[name],
+                linewidth=2,
+                label=LABELS[name] if first else None,
+            )
+        for name in FORMULATIONS:
+            residual = np.where(comparison.usable, comparison.residual[name], np.nan)
+            residual_ax.plot(
+                pair_offset,
+                residual * 1e3,
+                color=SERIES[name],
+                linewidth=2,
+                label=LABELS[name] if first else None,
+            )
+        excluded += int(np.count_nonzero(~comparison.usable))
+
+        crossover = comparison.first_refracted_u()
+        if np.isfinite(crossover):
+            for ax in axes:
+                ax.axvline(sign * crossover, color=TEXT_SECONDARY, linewidth=1, linestyle="--")
+
+    surface_ax.plot(
+        [0.0], [source_z], marker="*", markersize=12, color=TEXT, linestyle="none", label="source"
+    )
+    surface_ax.legend(frameon=False, loc="lower left", bbox_to_anchor=(0.0, 1.0))
+    _style(surface_ax, "elevation (m)")
+    _style(time_ax, "first arrival (ms)")
+    _style(px_ax, "$p_x$ (ms/m)")
+    _style(pz_ax, "$p_z$, $\\hat p_z$ (ms/m)")
+    _style(residual_ax, "residual (ms)")
+    pz_ax.legend(frameon=False, loc="lower left", bbox_to_anchor=(0.0, 1.0), ncols=3)
+    residual_ax.legend(frameon=False, loc="lower left", bbox_to_anchor=(0.0, 1.0), ncols=3)
+    residual_ax.set_xlabel("signed offset (m); dashed: first refracted receiver", color=TEXT)
+    note = f"; {excluded} pairs left out (ray leaves the top layer)" if excluded else ""
+    fig.suptitle(title + note, color=TEXT)
+    fig.savefig(path, dpi=110)
+    plt.close(fig)

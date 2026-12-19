@@ -10,13 +10,14 @@ decision [S-004](../decisions/S-004-conventions.md).
 - **Coordinates** are projected coordinates in metres, as stored in the SEG-Y headers.
 - **Elevation** $z$ is positive upward, in metres.
 - **Profile coordinate.** Each receiver and the source get a coordinate along the 2D line, in
-  metres. Field coordinates (X, Y) are projected onto the line. The coordinate increases in the
-  direction of increasing receiver order. Signed offsets in plots and reports use this
-  coordinate.
+  metres. Field coordinates (X, Y) are projected onto the line that best fits the receivers
+  (least squares). The coordinate increases in the direction of increasing receiver order and is
+  0 at the receiver with the lowest ID. Signed offsets in plots and reports use this coordinate.
 - **Branches.** Receivers on each side of the shot form a branch, and each branch is processed
   outward from the shot (V5 §3). Within a branch, V5's $u_j$ is the **horizontal distance from the
   shot**, so $\Delta u_j=u_j-u_{j-1}>0$ and $p_x\geq 0$ on both branches. One slowness grid serves
-  both branches.
+  both branches. A receiver at zero horizontal offset belongs to neither branch for now (Q-006 in
+  [STATUS.md](../../STATUS.md)).
 - **Vertical displacement** $\Delta z_j=z_j-z_{j-1}$ is taken in processing order. It is positive
   when receiver $j$ is higher than the receiver before it.
 - **Vertical slowness** $p_z=\partial T/\partial z$. It is positive when travel time grows with

@@ -22,7 +22,8 @@ milestone.
 | | `kinematics/analytic.py` | Closed-form reference times for validation only ([kinematics.md](../research/kinematics.md)) |
 | Inference | `inference/state_space.py`, `transitions.py`, `gap_bridging.py`, `viterbi.py`, `backtracking.py` | Generic minimum-cost DP over $(t,p_x)$ states with banded Huber transitions (V5 §8–§10) |
 | Picking | `picking/first_break.py`, `pick_validation.py` | Run the pipeline on a gather; apply the output rules, such as NULL for dead receivers |
-| Assessment | `evaluation/accuracy.py`, `coverage.py`, `shingling.py`, `topography.py`, `sensitivity.py`, `runtime.py` | V5 §14 metrics against reference times |
+| Assessment | `evaluation/moveout_comparison.py` | Moveout increments against closed-form increments (M1, [kinematics.md](../research/kinematics.md) §3) |
+| | `evaluation/accuracy.py`, `coverage.py`, `shingling.py`, `topography.py`, `sensitivity.py`, `runtime.py` | V5 §14 metrics against reference times |
 | | `benchmarks/sta_lta.py`, `aic.py`, `slant_stack.py` | Baseline pickers (V5 §12); `unet/` later (R-003) |
 | Orchestration | `experiment.py`, `plotting.py` | Config loading, run folders, manifests, figures |
 
@@ -72,11 +73,12 @@ SEG-Y file ──► io.segy_reader ──► ShotGather
         evaluation (separate): picks vs reference first-break files ──► metrics
 ```
 
-## Key interfaces (planned; fixed during M1)
+## Key interfaces
 
 | Object | Contents |
 |---|---|
 | `ShotGather` | `data[n_traces, n_samples]`; `dt_s`; `t_first_s` (time of the first sample after the source origin, may be negative); `shot_id`; `receiver_id[n]`; source X, Y, elevation; receiver X, Y, elevation arrays; `valid[n]` |
-| `Branch` | Indices of one side of the spread in outward order, with `u`, `du`, `dz` per receiver |
-| `Picks` | `pick_time_s[n]` (NaN means NULL) and `validity[n]`, written as the V5 §15 table ([conventions.md](conventions.md)) |
-| Reference times | `reference_time_s[n]` (NaN where no reference exists), joined to traces by `shot_id` and `receiver_id` |
+| `SpreadGeometry` | Profile line (origin, direction); receiver and source profile coordinates and crossline distances; source elevation; the `left` and `right` branches; `at_source`, receivers at zero offset (Q-006) |
+| `Branch` | Trace indices of one side of the spread in outward order, with `u`, `z` and `valid` per receiver, and `du`, `dz` per adjacent pair (length n − 1) |
+| `Picks` (planned, M8) | `pick_time_s[n]` (NaN means NULL) and `validity[n]`, written as the V5 §15 table ([conventions.md](conventions.md)) |
+| Reference times (planned, M4) | `reference_time_s[n]` (NaN where no reference exists), joined to traces by `shot_id` and `receiver_id` |
