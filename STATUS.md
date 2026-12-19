@@ -1,0 +1,294 @@
+# Project Status
+
+**Updated:** 2026-12-19 · **Active milestone:** M1, Geometry validation (next task: SEG-Y reader)
+
+This is the only file that records progress. The milestones follow Research Plan V5 §17, as
+changed by [R-002](docs/decisions/R-002-no-eikonal-no-synthetic-generation.md) (no eikonal
+simulation, no synthetic waveform generation) and
+[R-003](docs/decisions/R-003-unet-benchmark-deferred.md) (U-Net later).
+
+## Rules for updating this file
+
+These rules apply to anyone who updates this file, AI agents included. Make the update in the
+same commit as the work it describes.
+
+1. After every task that changes a milestone, a decision or the evidence, update:
+   - the snapshot;
+   - the affected milestone block;
+   - the **Updated** date.
+
+   Whenever a milestone changes status, also add a row to the status history.
+2. Status values are:
+   - **Not started**;
+   - **In progress**;
+   - **Blocked**: name the blocker and what would unblock it;
+   - **Completed**;
+   - **Dropped**: link the decision record.
+3. Code that exists and tests that pass do not by themselves meet a scientific acceptance
+   criterion. Only documented evidence does.
+4. Evidence must be a tracked file, cited together with the commit:
+   - a section of an experiment report in `docs/experiments/`;
+   - promoted run evidence (config, manifest, metrics);
+   - or a named test.
+
+   A path under `results/` is not evidence on its own, because `results/` is not in git.
+5. An agent never sets **Completed**. When every criterion links to evidence, it writes
+   "In progress: criteria met, awaiting review". The owner approves in chat, and the approval
+   date goes into the status history.
+6. New open questions go under *Pending decisions*. Once a question is decided:
+   - write a record in `docs/decisions/`;
+   - move the question to the *Decision–evidence map* with a link to that record.
+7. Results are never edited after the fact. A superseded run is marked as superseded and linked
+   to the run that replaces it.
+8. Every task ends with a report: files changed, commands run, test results, STATUS changes and
+   open issues.
+
+## Snapshot
+
+- **Done:** project scaffold (layout, uv environment, documentation, decision records,
+  import-rule tests). This is not a milestone.
+- **Now:** nothing in progress.
+- **Next:** M1:
+  1. the SEG-Y reader (`io/segy_reader.py`);
+  2. acquisition geometry (`io/geometry.py`);
+  3. the three moveout formulations;
+  4. the `geometry_validation` experiment.
+- **Blocked:** accuracy metrics (the data part of M3, and M5–M11) wait for reference
+  first-break files, which the owner will supply later (Q-002).
+
+## Milestones
+
+| ID | Phase | Milestone | Status | Evidence | Updated |
+|---|---|---|---|---|---|
+| M1 | 1 Geometry and kinematics | Geometry validation | Not started | — | 2026-12-19 |
+| M2 | 1 Geometry and kinematics | Eikonal simulation | Dropped ([R-002](docs/decisions/R-002-no-eikonal-no-synthetic-generation.md)) | — | 2026-12-19 |
+| M3 | 1 Geometry and kinematics | Vertical-slowness model selection (C1/C2/C3) | Not started | — | 2026-12-19 |
+| M4 | 1 Geometry and kinematics | Dataset preparation | Not started | — | 2026-12-19 |
+| M5 | 2 Develop the picker | Single-trace onset detection | Not started | — | 2026-12-19 |
+| M6 | 2 Develop the picker | First-arrival preference | Not started | — | 2026-12-19 |
+| M7 | 2 Develop the picker | Elevation-aware slant stack | Not started | — | 2026-12-19 |
+| M8 | 2 Develop the picker | Kinematic DP and gap bridging | Not started | — | 2026-12-19 |
+| M9 | 3 Research validity | Performance and parameter sensitivity | Not started | — | 2026-12-19 |
+| M10 | 3 Research validity | Benchmarking | Not started | — | 2026-12-19 |
+| M11 | 3 Research validity | Real seismic validation | Not started | — | 2026-12-19 |
+| M12 | 3 Research validity | Scientific analysis and publication | Not started | — | 2026-12-19 |
+
+## Milestone details
+
+### M1: Geometry validation
+
+- **Status:** Not started.
+- **Objective:** read provided SEG-Y shot gathers with their actual geometry, and verify the
+  horizontal, arc-length and signed moveout formulations against closed-form travel times
+  (V5 §3, §4.1, §17 M1).
+- **Deliverables:**
+  - `io/segy_reader.py`, `io/geometry.py`;
+  - `kinematics/horizontal_moveout.py`, `arc_length_moveout.py`, `signed_moveout.py` and
+    `analytic.py`;
+  - the `geometry_validation` experiment and its report.
+- **Acceptance criteria:**
+  - [ ] The reader returns:
+    - the samples and the sample interval;
+    - the time of the first sample relative to the source (negative delays included);
+    - source and receiver X, Y and elevation, with the header scalars applied;
+    - the shot and receiver IDs and the dead-trace mask.
+
+    Unit tests on SEG-Y files written in a temporary folder pass.
+  - [ ] On a provided gather with known acquisition, the geometry read back matches it. For
+    example, the forward-modelling `flat_two_layer` gather has 201 receivers 10 m apart and the
+    source at x = 200 m.
+  - [ ] Geometry tests pass for split spread, end-on spread, irregular spacing, dead receivers
+    kept in place, and sloping surfaces. They cover ordering, branches, and signed Δu and Δz.
+  - [ ] The report compares the increments predicted by each formulation with the exact
+    increments of the closed-form direct-wave and head-wave times. It covers flat, uniform-slope,
+    undulating and ridge-and-valley surfaces, per branch and across the crossover
+    ([kinematics.md](docs/research/kinematics.md)).
+- **Experiments and docs:** `docs/experiments/geometry_validation/` (created when the milestone
+  starts); [docs/research/kinematics.md](docs/research/kinematics.md).
+- **Evidence:** none yet.
+- **Outstanding issues:** SEG-Y files holding several shots (Q-003).
+
+### M2: Eikonal simulation
+
+- **Status:** Dropped. There is no eikonal solver in this repository
+  ([R-002](docs/decisions/R-002-no-eikonal-no-synthetic-generation.md)).
+
+### M3: Vertical-slowness model selection (C1/C2/C3)
+
+- **Status:** Not started.
+- **Objective:** find the simplest vertical-slowness model that predicts first-arrival increments
+  across direct and refracted arrivals. Start with C1, then C2; use C3 only if both fail. This
+  replaces V5's eikonal gradient analysis (R-002).
+- **Deliverables:** `kinematics/vertical_slowness.py`; the `crossover` experiment (kinematic
+  part); a research decision record that selects the model.
+- **Acceptance criteria:**
+  - [ ] The way $\hat p_z$ is obtained without an eikonal solver is decided and recorded (Q-001).
+  - [ ] Analytic cases (from M1): travel time, $p_x$, $p_z$ and kinematic residual versus offset
+    for each surface scenario, with the crossover marked. C1 and C2 residuals are reported per
+    regime.
+  - [ ] Provided gathers with reference times: the residual between predicted and reference
+    increments is reported for C1 and C2, per branch.
+  - [ ] The V5 §4.4 decision rule is applied, including "highly irregular gradient → reassess the
+    local linear formulation". C3 is evaluated only if C1 and C2 fail.
+  - [ ] The selected model is recorded as an R- decision, with links to the evidence.
+- **Experiments and docs:** `docs/experiments/crossover/`;
+  [kinematics.md](docs/research/kinematics.md).
+- **Evidence:** none yet.
+- **Outstanding issues:** the data part needs reference files (Q-002).
+
+### M4: Dataset preparation
+
+- **Status:** Not started.
+- **Objective:** register the provided SEG-Y gathers, so that every experiment states exactly
+  which data it used. This replaces synthetic waveform generation (R-002).
+- **Deliverables:**
+  - `data/catalog.yaml`, metadata only, committed. It lists each gather with its scenario, its
+    reference file, its split and the SHA-256 hash of the file;
+  - `io/picks.py`, which reads reference files and writes picks.
+- **Acceptance criteria:**
+  - [ ] Every catalogued gather reads through `io/segy_reader.py`, and its hash is recorded.
+  - [ ] Reference files in the [data/README.md](data/README.md) format are read and joined to
+    traces by `shot_id` and `receiver_id`. Mismatches are reported.
+  - [ ] Every gather is assigned to the development, validation or test split (V5 §11.4). Test
+    gathers are not used before M9.
+  - [ ] Every gather is labelled with its V5 §13.2 surface scenario (flat, slope, undulating,
+    ridge and valley) and any degradations (noise, dead receivers).
+- **Evidence:** none yet.
+
+### M5: Single-trace onset detection
+
+- **Status:** Not started.
+- **Objective:** the Gaussian variance-change onset likelihood $\Lambda_{\text{single},j}(t)$
+  (V5 §5), with filtering, envelope and trace QC.
+- **Deliverables:** `preprocessing/filtering.py`, `trace_qc.py`, `envelope.py`;
+  `likelihood/single_trace.py`; `configs/baseline.yaml`.
+- **Acceptance criteria:**
+  - [ ] Unit test: on a trace with a known variance change, the likelihood peaks at that change.
+  - [ ] Trace QC flags dead traces (SEG-Y trace ID 2, all-zero or flat traces), checked against
+    known dead traces.
+  - [ ] On provided gathers with reference times, the onset error (MAE, share within 1 and 2
+    samples) is reported per scenario and noise level.
+- **Evidence:** none yet.
+
+### M6: First-arrival preference
+
+- **Status:** Not started.
+- **Objective:** the normalized evidence $L_j$, persistence $G_j$ and cumulative penalty
+  $\Phi_{\text{pre},j}$ (V5 §6), tested before they are integrated into the DP.
+- **Deliverables:** `likelihood/onset_persistence.py`; the `shingling` experiment.
+- **Acceptance criteria:**
+  - [ ] The first-arrival identification rate (FAR) and the later-phase rate are reported with
+    and without the penalty, on gathers with strong later phases.
+  - [ ] The V5 §6.5 stress tests are run as far as the provided data allows: stronger later
+    phase, weaker first arrival, pre-arrival noise, impulsive bursts, coherent noise.
+  - [ ] If the penalty proves too sensitive, it is compared with an earliest-credible-onset gate.
+- **Evidence:** none yet.
+
+### M7: Elevation-aware slant stack
+
+- **Status:** Not started.
+- **Objective:** a signed, leave-one-out local slant stack with a normalized coherence score
+  (V5 §7).
+- **Deliverables:** `likelihood/signed_slant_stack.py`, `likelihood/onset_combination.py`.
+- **Acceptance criteria:**
+  - [ ] The time-shift sign is verified with an event of known moveout.
+  - [ ] The stack is leave-one-out, and the normalized coherence stays within [0, 1].
+  - [ ] Raw-waveform and envelope stacking are compared.
+  - [ ] Signed and horizontal-only stacking are compared on sloping and undulating gathers.
+- **Evidence:** none yet.
+
+### M8: Kinematic DP and gap bridging
+
+- **Status:** Not started.
+- **Objective:** a Viterbi picker over $s_j=(t_j,p_{x,j})$ with Huber transition costs,
+  crossover handling and gap bridging (V5 §8–§10).
+- **Deliverables:** `inference/` (state space, transitions, gap bridging, Viterbi,
+  backtracking); `picking/` (first break, pick validation).
+- **Acceptance criteria:**
+  - [ ] Viterbi equals the brute-force minimum on small problems.
+  - [ ] Transitions are banded. Runtime and memory are measured; Numba is added only where
+    profiling shows a need.
+  - [ ] Option A gap bridging works as V5 §9 specifies:
+    - dead receivers stay in the lattice with a neutral unary cost;
+    - their output is NULL;
+    - gaps longer than the maximum bridge length are flagged.
+  - [ ] Behaviour across the crossover is shown on gathers with a direct-to-refracted transition.
+  - [ ] The output file follows V5 §15 ([conventions](docs/architecture/conventions.md)).
+- **Evidence:** none yet.
+
+### M9: Performance and parameter sensitivity
+
+- **Status:** Not started.
+- **Objective:** measure performance per scenario and parameter stability, then freeze the
+  configuration (V5 §11, §13, §14).
+- **Deliverables:**
+  - the experiments `flat_topography`, `uniform_slope`, `undulating_topography`, `crossover`,
+    `shingling`, `dead_receivers` and `parameter_sensitivity`;
+  - a frozen configuration.
+- **Acceptance criteria:**
+  - [ ] V5 §14 metrics are reported per scenario on the validation gathers.
+  - [ ] Each important parameter is swept from 0.5 to 1.5 times its baseline value. A small
+    factorial or Latin hypercube design covers interactions.
+  - [ ] Parameters are selected on development and validation gathers only, then frozen (file
+    and hash recorded). Test gathers are evaluated once, with the frozen configuration.
+  - [ ] The dead-receiver experiment (V5 §13.5) is run by masking traces of provided gathers.
+- **Evidence:** none yet.
+
+### M10: Benchmarking
+
+- **Status:** Not started.
+- **Objective:** compare with conventional methods and run ablations on the same gathers and
+  metrics (V5 §12).
+- **Deliverables:** `benchmarks/sta_lta.py`, `aic.py`, `slant_stack.py`.
+- **Acceptance criteria:**
+  - [ ] STA/LTA, AIC and slant-stack-only are run on the same gathers and metrics as the picker.
+  - [ ] Ablations are run on the same gathers and metrics: single-trace onset, horizontal-only
+    stack, signed stack, full DP, and arc-length moveout.
+  - [ ] The 2D U-Net is deferred ([R-003](docs/decisions/R-003-unet-benchmark-deferred.md)).
+- **Evidence:** none yet.
+
+### M11: Real seismic validation
+
+- **Status:** Not started. Needs real gathers and manually verified picks.
+- **Objective:** apply the frozen configuration to field data, with no tuning per gather
+  (V5 §11.4).
+- **Acceptance criteria:**
+  - [ ] Picks are compared with manually verified first breaks.
+  - [ ] Real data and figures stay local; only metrics are committed
+    ([S-003](docs/decisions/S-003-data-figure-evidence-policy.md)).
+- **Evidence:** none yet.
+
+### M12: Scientific analysis and publication
+
+- **Status:** Not started.
+- **Acceptance criteria:**
+  - [ ] Limitations, ablations, runtime and generalization are analysed.
+  - [ ] Every claim in the manuscript traces back to an entry in the decision–evidence map.
+- **Evidence:** none yet.
+
+## Pending decisions
+
+| ID | Question | Blocks | Resolved by |
+|---|---|---|---|
+| Q-001 | How to obtain $\hat p_z$ without an eikonal solver. The proposal in [kinematics.md](docs/research/kinematics.md) §5 derives it from each gather's direct-wave and refracted apparent slownesses. | M3 | M1 analytic results, then the owner |
+| Q-002 | Reference first-break files for the provided gathers | Accuracy metrics in M3 and M5–M11 | The owner supplies the files ([format](data/README.md#reference-first-break-times)) |
+| Q-003 | SEG-Y files with several shots: group traces by field record number | Real data (M11) | The owner, once the real-data format is known |
+| Q-004 | Which instant a reference time marks (the wavefront travel time, or the visible onset of the wavelet), and how the evaluation accounts for it | Accuracy comparisons | The owner, with M4 |
+| Q-005 | How the V5 §9.4 gap-dependent tolerances apply under Option A, where every transition links adjacent receivers | M8 | M8 design |
+
+## Decision–evidence map
+
+| Decision | Type | Evidence | Date |
+|---|---|---|---|
+| [R-001](docs/decisions/R-001-research-scope-v5.md) Research scope follows V5 | Research | [Research Plan V5](docs/research/research-plan-v5.md) | 2026-12-19 |
+| [R-002](docs/decisions/R-002-no-eikonal-no-synthetic-generation.md) No eikonal, no synthetic generation | Research | Owner decision | 2026-12-19 |
+| [R-003](docs/decisions/R-003-unet-benchmark-deferred.md) U-Net later | Research | Owner decision | 2026-12-19 |
+| [S-001](docs/decisions/S-001-environment.md) to [S-005](docs/decisions/S-005-git-workflow.md) | Software | Owner approval of the project plan | 2026-12-19 |
+
+## Status history
+
+| Date | Milestone | Change | Evidence |
+|---|---|---|---|
+| 2026-12-19 | M2 | Not started → Dropped | [R-002](docs/decisions/R-002-no-eikonal-no-synthetic-generation.md) |
+| 2026-12-19 | M3 | Redefined: eikonal gradient analysis → vertical-slowness model selection without an eikonal solver | R-002 |
+| 2026-12-19 | M4 | Redefined: synthetic waveform generation → dataset preparation | R-002 |

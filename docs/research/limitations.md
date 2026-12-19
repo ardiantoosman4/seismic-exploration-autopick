@@ -1,0 +1,14 @@
+# Known limitations
+
+A running list. Each entry says where it comes from. Remove an entry only when evidence shows it no
+longer applies, and record that in a decision.
+
+| Limitation | Source | Consequence |
+|---|---|---|
+| 2D only: crossline effects and full 3D propagation are excluded. | V5 §3, R-001 | Crooked or 3D acquisition is projected onto a profile; off-line geometry errors remain. |
+| No arrival-time uncertainty or reliability estimate. | V5 §1.2, §19, R-001 | Picks are times or NULL, with no confidence attached. |
+| No eikonal solver in this repository. | R-002 | The vertical-slowness model rests on closed-form cases (homogeneous top layer, horizontal refractor) and on provided data with reference times, not on travel-time fields for arbitrary topography. |
+| No synthetic waveform generation. | R-002 | Controlled sweeps (for example the amplitude ratio $R_A$ of V5 §13.4) are possible only if the provided gathers cover them; otherwise the gap is reported. |
+| Accuracy metrics depend on externally supplied reference times. | R-002, data/README.md | Without reference files, only coverage and runtime can be reported. Accuracy is only as good as the reference times. |
+| Reference times and picks may mark different instants. | Q-004 | The visible onset starts at the wavefront travel time for a minimum-phase wavelet, but before it for a zero-phase wavelet such as a Ricker. The resulting systematic offset must be accounted for, not tuned away. |
+| Forward-modelling gathers are labelled unvalidated in their source project. | forward-modelling-seismic STATUS | Results on those gathers are conditional until that project's validation stage is complete. |

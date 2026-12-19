@@ -1,0 +1,87 @@
+# .gitignore for sepick (private research repository)
+# Tracked: code, tests, configs, docs and text evidence.
+# Local only: data, figures, run outputs, environments, caches and secrets.
+# Policy: docs/decisions/S-003-data-figure-evidence-policy.md
+
+# --- Python bytecode and builds ----------------------------------------------
+__pycache__/
+*.py[cod]
+build/
+dist/
+*.egg-info/
+.eggs/
+wheels/
+
+# --- Environments and secrets --------------------------------------------------
+.venv/
+venv/
+env/
+.env
+.env.*
+!.env.example
+.envrc
+*.pem
+*.key
+secrets.*
+credentials*.json
+
+# --- Test, coverage and lint caches ------------------------------------------
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+.ruff_cache/
+.mypy_cache/
+.hypothesis/
+*.log
+
+# --- Jupyter, editors and operating systems ----------------------------------
+.ipynb_checkpoints/
+.idea/
+.vscode/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# --- Local, machine-specific configuration -----------------------------------
+/configs/local/
+*.local.yaml
+.claude/settings.local.json
+
+# --- Data: never committed (only data/README.md and the .gitkeep files are) --
+/data/synthetic/*
+/data/real/*
+/data/processed/*
+!/data/*/.gitkeep
+
+# Safety net: seismic and array formats anywhere in the tree
+*.[sS][gG][yY]
+*.[sS][eE][gG][yY]
+*.[sS][uU]
+*.[sS][gG]2
+*.[sS][eE][gG]2
+*.npy
+*.npz
+*.h5
+*.hdf5
+*.nc
+*.zarr/
+
+# --- Figures: never committed; regenerate them from the run folders ----------
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.svg
+*.pdf
+*.eps
+*.tif
+*.tiff
+
+# --- Experiment run outputs (text evidence is promoted to docs/experiments/) --
+/results/*
+!/results/.gitkeep
+/scratch/

@@ -1,0 +1,52 @@
+# Decision records
+
+Every research or software decision has one record here. Records are never deleted. When a
+decision changes, a new record supersedes the old one, and both stay.
+
+- **R-NNN, research decisions:** scope, method and model choices. Each needs Research Plan V5,
+  experimental evidence, or an explicit decision by the project owner.
+- **S-NNN, software decisions:** tools, structure and conventions. Each needs the owner's
+  approval.
+
+Open questions live in [STATUS.md](../../STATUS.md) under *Pending decisions* until they are
+decided here.
+
+## Index
+
+| ID | Title | Type | Status | Date |
+|---|---|---|---|---|
+| [R-001](R-001-research-scope-v5.md) | Research scope follows Research Plan V5 | Research | Accepted | 2026-12-19 |
+| [R-002](R-002-no-eikonal-no-synthetic-generation.md) | No eikonal simulation or synthetic waveform generation in this repository | Research | Accepted | 2026-12-19 |
+| [R-003](R-003-unet-benchmark-deferred.md) | U-Net benchmark implemented later | Research | Accepted | 2026-12-19 |
+| [S-001](S-001-environment.md) | Environment: Python 3.11 with uv, on macOS and Windows | Software | Accepted | 2026-12-19 |
+| [S-002](S-002-architecture.md) | Package architecture and import rules | Software | Accepted | 2026-12-19 |
+| [S-003](S-003-data-figure-evidence-policy.md) | Data, figure and evidence policy | Software | Accepted | 2026-12-19 |
+| [S-004](S-004-conventions.md) | Coordinate, time, file and accuracy conventions | Software | Accepted | 2026-12-19 |
+| [S-005](S-005-git-workflow.md) | Git workflow | Software | Accepted | 2026-12-19 |
+
+## Template
+
+Copy this into `R-NNN-<slug>.md` or `S-NNN-<slug>.md`:
+
+```markdown
+# R-NNN: <title>
+
+| Type | Status | Date | Decided by |
+|---|---|---|---|
+| Research or Software | Proposed / Accepted / Superseded by X-NNN | YYYY-MM-DD | <who> |
+
+## Context
+What question had to be answered, and why now.
+
+## Decision
+What was decided, precisely enough to check later.
+
+## Alternatives considered
+Each alternative, and why it was not chosen.
+
+## Evidence
+Links to experiment reports, promoted run evidence, tests, or the owner's decision.
+
+## Consequences
+What changes, what it costs, and what it rules out.
+```
