@@ -1,7 +1,7 @@
 # crossover
 
-**Milestone:** M3 (kinematic part; the picking part follows in M8) · **Status:** Reported;
-[amendment 1](#amendment-1-candidate-c3b-and-robustness-on-direct-pairs) approved, not yet run ·
+**Milestone:** M3 (kinematic part; the picking part follows in M8) · **Status:** Reported,
+with [amendment 1](#amendment-1-candidate-c3b-and-robustness-on-direct-pairs) ·
 **Design approved by owner:** 2026-12-19, with C1, C2a and C2b as candidates and C3e held back
 
 ## Objective
@@ -365,4 +365,116 @@ A failure is a bug, not a result:
 - C1, C2a and C2b are computed as before, so their statistics in `metrics.json` must equal those
   of run `20261219-113729-baseline`. This is checked by comparing the two files, and reported
   here.
+
+### Results of amendment 1
+
+**Evidence:** run [`20261219-114858-amendment1`](evidence/20261219-114858-amendment1/), from commit
+`f026da1` with a clean working tree (macOS). Every number below is in its `metrics.json` or is
+counted from it. The scenarios, branches and parameter cases are those of the first run.
+
+**Validity of the run**
+
+| Check | Result | Limit | Passed |
+|---|---|---|---|
+| C3b with exact parameters: largest $\lvert\bar p_{z,j}-\tfrac12(p_{z,j-1}+p_{z,j})\rvert$ on usable direct and refracted pairs | 0 s/m | 10⁻¹² s/m | yes |
+| C1, C2a, C2b: every statistic, fit summary and provided-gather result against run `20261219-113729-baseline` | identical | identical | yes |
+| The first run's checks (C2b exact; surface A) | as in the first run | as in the first run | yes |
+
+**Which model fits.** Branches that fit, out of 108 (direct; refracted), for C3b. C1, C2a and C2b
+are as in the [first run](#which-model-fits).
+
+| Parameters | C3b | C2b, for comparison |
+|---|---|---|
+| Exact | 104; 108 | 101; 108 |
+| Estimated | 104; 108 | 101; 108 |
+| $v_1$ × 0.95 | 102; 97 | 101; 97 |
+| $v_1$ × 1.05 | 102; 99 | 93; 99 |
+| $v_2$ × 0.95 | 104; 107 | 101; 107 |
+| $v_2$ × 1.05 | 104; 108 | 101; 108 |
+| $u_c$ two intervals nearer | 104; 108 | 100; 108 |
+| $u_c$ two intervals farther | 104; 104 | 101; 108 |
+
+Crossover pairs fit for C3b in 14 of 66 branches (13 with $u_c$ moved).
+
+By surface, with estimated parameters, out of 18 (direct; refracted); in brackets the fewest under
+any single perturbation, per regime:
+
+| Surface | A | B1 | B2 | C1 | C2 | D |
+|---|---|---|---|---|---|---|
+| C3b | 18; 18 (18; 18) | 18; 18 (18; 18) | 18; 18 (18; 18) | 18; 18 (18; 16) | 14; 18 (12; 8) | 18; 18 (18; 17) |
+
+95th percentile of $\lvert r_j\rvert$ in ms on the baseline with estimated parameters, the larger
+over both source positions, for C3b (C2b in brackets):
+
+| Surface | A | B1 | B2 | C1 | C2 | D |
+|---|---|---|---|---|---|---|
+| Direct | 0.0006 (0.0006) | 0.0008 (0.0023) | 0.0016 (0.0065) | 0.123 (0.063) | 0.284 (0.473) | 0.0029 (0.0079) |
+| Refracted | as C2b | as C2b | as C2b | as C2b | as C2b | as C2b |
+| Crossover | 1.305 | 0.947 | 1.260 | — | — | 1.305 |
+
+**Where C3b misses.** With estimated parameters, 4 branches, all direct: the left branch of C2
+with the source at 2000 m, on the baseline and the $v_2$ 2000, $v_2$ 4000 and refractor 200 m
+variations. Each has 3 usable direct pairs; p95 0.284 ms (0.285 ms with exact parameters). These
+are the four branches M1's signed formulation with exact $p_z$ missed, with the same 0.285 ms.
+
+Under the perturbations, C3b misses these further branches:
+
+| Perturbation | Direct | Refracted |
+|---|---|---|
+| $v_1$ × 0.95 | 2: C2, 25 m spacing, right branches (0.262 ms) | 11, as every model |
+| $v_1$ × 1.05 | 2: the same branches (0.273 ms) | 9, as every model |
+| $v_2$ × 0.95 | — | 1, as every model |
+| $v_2$ × 1.05 | — | — |
+| $u_c$ two intervals nearer | — | — |
+| $u_c$ two intervals farther | — | 4: C1 and C2, 25 m spacing, source at 2000 m (0.387–1.106 ms) |
+
+With $u_c$ moved farther, the refracted receivers just past the true crossover get direct-wave
+values. C2b uses each such value for one pair; C3b's mean spreads it over two. C2b misses no
+refracted branch in that case.
+
+**The decision rule, as amended** (robustness on direct pairs):
+
+| Model | Estimated: direct; refracted | Worst perturbation, direct | Worst perturbation, refracted (reported) | Passes (≥ 95 %) | Robust (≥ 90 %, direct) |
+|---|---|---|---|---|---|
+| C1 | 47.2 %; 100 % | 42.6 % ($v_1$ × 0.95) | 89.8 % | no | no |
+| C2a | 67.6 %; 100 % | 65.7 % ($u_c$ nearer) | 89.8 % | no | no |
+| C2b | 93.5 %; 100 % | 86.1 % ($v_1$ × 1.05) | 89.8 % | no | no |
+| C3b | 96.3 %; 100 % | 94.4 % ($v_1$ × 0.95) | 89.8 % | yes | yes |
+
+**Selected: C3b** (`decision_rule.selected`).
+
+**Provided gather.** On the flat gather C3b predicts the same increments as the other models
+(difference 0 ms), so its residuals are those of the [first run](#provided-gather).
+
+**Against the hypotheses of amendment 1**
+
+1. **Confirmed.** With exact parameters, C3b fits the same 104 of 108 direct branches as M1's
+   signed formulation with exact $p_z$, and misses the same four. It fits all refracted branches.
+2. **Confirmed.** With estimated parameters it fits 104 of 108 direct branches as well.
+3. **Confirmed, except with $u_c$ moved farther.** On refracted pairs C3b matches every other
+   model with exact and estimated parameters, and under each velocity perturbation. With $u_c$
+   two intervals farther it misses 4 refracted branches that C2b fits.
+
+### Conclusions of amendment 1
+
+- **Under the amended rule, C3b is selected.** It is the first model, in the order C1, C2a, C2b,
+  C3b, that passes and is robust on direct pairs. Making it the picker's model needs an
+  R- decision, which the owner approves (M3's last criterion). This report records no decision.
+- **What the selection rests on:**
+  - the closed-form two-layer model with a horizontal refractor (kinematics.md §2);
+  - parameters estimated from closed-form $p_x$ at receivers whose first arrival is exact;
+  - one flat provided gather, which cannot tell the models apart (Q-002).
+- **What C3b still misses:**
+  - C2's left branch with the source at 2000 m: 3 usable pairs, 0.284 ms;
+  - refracted pairs when $v_1$ is off by 5 % on steep relief, shared by every model
+    ([limitations.md](../../research/limitations.md));
+  - refracted pairs at 25 m spacing on undulating ground when $u_c$ is placed two intervals too
+    far.
+- **Input to M8:** crossover pairs still fit in only 14 of 66 branches. The transition tolerance
+  must absorb them.
+
+### Deviations from amendment 1
+
+None. A run from the uncommitted working tree (`20261219-114713-amendment1`) checked the code
+before the commit. It is not evidence. Its metrics are identical to the evidence run's.
 

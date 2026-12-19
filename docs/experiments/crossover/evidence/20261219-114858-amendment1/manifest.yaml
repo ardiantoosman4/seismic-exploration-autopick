@@ -1,0 +1,27 @@
+experiment: crossover
+run: 20261219-114858-amendment1
+command:
+- run.py
+git:
+  commit: f026da1bcf9d91e859c9ae3561e0ce5e528bae51
+  dirty: false
+versions:
+  sepick: 0.1.0
+  python: 3.11.17
+  numpy: 2.4.6
+  scipy: 1.17.1
+  obspy: 1.5.2
+  matplotlib: 3.11.2
+  pydantic: 2.14.4
+  pyyaml: 6.0.5
+platform: macOS-26.6.2-arm64-arm-64bit
+inputs:
+- path: experiments/crossover/config.yaml
+  sha256: 4b0a9024dd22c479663b20189b7f897e6867bdaeae18573ba90ebbd942fb290b
+- path: data/synthetic/flat_two_layer_minimum_phase/flat_two_layer_minimum_phase.sgy
+  sha256: d8ffb0049d8cd0c8085f68c4f513b7379ee5e166f8168b704d90898e2a4a782e
+- path: data/synthetic/flat_two_layer_minimum_phase/flat_two_layer_minimum_phase.firstbreaks.csv
+  sha256: 2ffcfcb89c3352304844ccfd10b451c7344b3e46f89820938ad4f7a1880545c2
+seeds: {}
+started: '2026-12-19T11:48:58+07:00'
+finished: '2026-12-19T11:49:01+07:00'
