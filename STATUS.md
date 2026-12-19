@@ -1,7 +1,7 @@
 # Project Status
 
-**Updated:** 2026-12-19 · **Active milestone:** M1, Geometry validation (next task: owner review of M1;
-its criteria are met)
+**Updated:** 2026-12-19 · **Active milestone:** M3, Vertical-slowness model selection (not
+started; first task: decide Q-001)
 
 This is the only file that records milestone progress and what has been validated. The
 milestones and phases follow Research Plan V5 §17, as changed by [R-002](docs/decisions/R-002-no-eikonal-no-synthetic-generation.md) (no eikonal
@@ -44,12 +44,13 @@ same commit as the work it describes.
 
 ## Snapshot
 
-- **Done:** project scaffold (layout, uv environment, documentation, decision records,
-  import-rule tests). This is not a milestone.
-- **Now:** M1, every criterion met, awaiting the owner's review. The
-  [geometry_validation report](docs/experiments/geometry_validation/README.md#results) has the comparison, from promoted run
-  `20261219-111619-baseline`.
-- **Next:** after the review, M3. Its first step is Q-001, for which M1's results are input.
+- **Done:**
+  - project scaffold (layout, uv environment, documentation, decision records, import-rule
+    tests). This is not a milestone;
+  - M1, Geometry validation: completed, approved by the owner on 2026-12-19
+    ([report](docs/experiments/geometry_validation/README.md#results)).
+- **Now:** nothing in progress.
+- **Next:** M3, starting with Q-001. M1's results are input to it.
 - **Data on hand (local, not committed):** `data/synthetic/flat_two_layer_minimum_phase/`, one
   forward-modelling gather with closed-form reference first breaks (Q-002).
 - **Blocked:** accuracy metrics on non-flat and real gathers wait for reference first-break files
@@ -59,7 +60,7 @@ same commit as the work it describes.
 
 | ID | Phase | Milestone | Status | Evidence | Updated |
 |---|---|---|---|---|---|
-| M1 | 1 Establish the physics | Geometry validation | In progress: criteria met, awaiting review | [Report](docs/experiments/geometry_validation/README.md#results); tests (M1 block) | 2026-12-19 |
+| M1 | 1 Establish the physics | Geometry validation | Completed | [Report](docs/experiments/geometry_validation/README.md#results); tests (M1 block) | 2026-12-19 |
 | M2 | 1 Establish the physics | Eikonal simulation | Dropped ([R-002](docs/decisions/R-002-no-eikonal-no-synthetic-generation.md)) | — | 2026-12-19 |
 | M3 | 1 Establish the physics | Vertical-slowness model selection (C1/C2/C3) | Not started | — | 2026-12-19 |
 | M4 | 2 Develop the picker | Dataset preparation | Not started | — | 2026-12-19 |
@@ -76,7 +77,7 @@ same commit as the work it describes.
 
 ### M1: Geometry validation
 
-- **Status:** In progress: criteria met, awaiting review.
+- **Status:** Completed. The owner approved it in chat on 2026-12-19.
 - **Objective:** read provided SEG-Y shot gathers with their actual geometry, and verify the
   horizontal, arc-length and signed moveout formulations against closed-form travel times
   (V5 §3, §4.1, §17 M1).
@@ -310,6 +311,7 @@ same commit as the work it describes.
 |---|---|---|---|
 | 2026-12-19 | M1 | Not started → In progress | This STATUS update; tests named in the M1 block |
 | 2026-12-19 | M1 | In progress → In progress: criteria met, awaiting review | [Report](docs/experiments/geometry_validation/README.md#results), run `20261219-111619-baseline` |
+| 2026-12-19 | M1 | In progress → Completed: approved by the owner in chat ("Approve M1") | [Report](docs/experiments/geometry_validation/README.md#results), commit `295ca26` |
 | 2026-12-19 | M2 | Not started → Dropped | [R-002](docs/decisions/R-002-no-eikonal-no-synthetic-generation.md) |
 | 2026-12-19 | M3 | Redefined: eikonal gradient analysis → vertical-slowness model selection without an eikonal solver | R-002 |
 | 2026-12-19 | M4 | Redefined: synthetic waveform generation → dataset preparation | R-002 |
