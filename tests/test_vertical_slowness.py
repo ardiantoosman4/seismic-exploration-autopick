@@ -7,10 +7,13 @@ import pytest
 
 from sepick.kinematics.analytic import TwoLayerModel, first_arrivals
 from sepick.kinematics.vertical_slowness import (
+    DIRECT_MODELS,
     MODELS,
     SlownessParameters,
     estimate_parameters,
+    estimate_v1,
     pair_vertical_slowness,
+    pair_vertical_slowness_direct,
     pz_refracted,
     vertical_slowness,
 )
@@ -120,3 +123,25 @@ def test_pair_values() -> None:
         pair_vertical_slowness("C3b", u, z, -10.0, parameters),
         [(c2b[0] + c2b[1]) / 2, (c2b[1] + parameters.pz_refracted) / 2],
     )
+
+
+def test_estimate_v1() -> None:
+    assert estimate_v1(np.array([4e-4, np.nan, 6.25e-4, 5e-4])) == pytest.approx(1600.0)
+    with pytest.raises(ValueError, match="positive p_x"):
+        estimate_v1(np.array([np.nan, -1e-4]))
+
+
+def test_direct_only_pair_values_match_the_models_before_the_crossover() -> None:
+    # Without a refracted regime every receiver lies before u_c: C2a, C2b and C3b take their
+    # direct-wave values, which need only v1 (crossover amendment 2, deviation 1).
+    u = np.arange(10.0, 400.0, 10.0)
+    z = 5.0 * np.sin(u / 60.0)
+    beyond = SlownessParameters(1500.0, 2500.0, u_crossover=1e9)
+    for model in DIRECT_MODELS:
+        np.testing.assert_array_equal(
+            pair_vertical_slowness_direct(model, u, z, -10.0, 1500.0),
+            pair_vertical_slowness(model, u, z, -10.0, beyond),
+        )
+    with pytest.raises(ValueError, match="C1 needs v2"):
+        pair_vertical_slowness_direct("C1", u, z, -10.0, 1500.0)
+    assert set(MODELS) - set(DIRECT_MODELS) == {"C1"}

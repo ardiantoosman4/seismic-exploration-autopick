@@ -24,7 +24,7 @@ from sepick.evaluation.vertical_slowness_comparison import (
     reference_branch_statistics,
     summarise_model_fits,
 )
-from sepick.io.geometry import split_branches
+from sepick.io.geometry import Branch, split_branches
 from sepick.kinematics.analytic import TwoLayerModel, first_arrivals
 from sepick.kinematics.vertical_slowness import MODELS, SlownessParameters
 
@@ -228,6 +228,35 @@ def test_reference_branch_with_reference_slowness(side: str) -> None:
     # With the other sign every p_x is negative, and the estimate refuses the branch.
     with pytest.raises(ValueError, match="no refracted regime"):
         reference_branch_statistics(branch, source_z, times, 0.25, -dtdx, pz, paths)
+
+
+def test_branch_without_refraction_is_scored_with_v1_only() -> None:
+    # Amendment 2, deviation 1: a branch whose reference paths are all direct is scored with
+    # v1 alone; C1 needs v2 and is not applicable. Without paths it is refused, as before.
+    left, right, source_z = both_branches(UNDULATING)
+    near = Branch(
+        side="right",
+        index=right.index[:40],
+        u=right.u[:40],
+        z=right.z[:40],
+        valid=right.valid[:40],
+    )
+    arrivals, dtdx, pz, paths = closed_form_reference(near, source_z)
+    assert not arrivals.refracted.any()
+
+    result = reference_branch_statistics(
+        near, source_z, arrivals.travel_time, 0.25, dtdx, pz, paths
+    )
+
+    assert result["parameters"]["v2_m_per_s"] is None
+    assert result["parameters"]["v1_m_per_s"] == pytest.approx(1500.0, rel=0.01)
+    assert set(result["models_not_applicable"]) == {"C1"}
+    assert set(result["regimes"]["direct"]) == {"C2a", "C2b", "C3b"}
+    assert result["regimes"]["direct"]["C3b"]["fits"]
+    assert result["regimes"]["refracted"]["C3b"]["n_pairs"] == 0
+    assert result["first_refracted_u_m"] is None
+    with pytest.raises(ValueError, match="no refracted regime"):
+        reference_branch_statistics(near, source_z, arrivals.travel_time, 0.25, dtdx, pz)
 
 
 def test_non_flat_branch_needs_the_reference_slowness() -> None:

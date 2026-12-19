@@ -29,10 +29,13 @@ from sepick.io.geometry import Branch
 from sepick.kinematics.analytic import FirstArrivals, TwoLayerModel, first_arrivals
 from sepick.kinematics.signed_moveout import adjacent_mean, signed_increment
 from sepick.kinematics.vertical_slowness import (
+    DIRECT_MODELS,
     MODELS,
     SlownessParameters,
     estimate_parameters,
+    estimate_v1,
     pair_vertical_slowness,
+    pair_vertical_slowness_direct,
 )
 
 PERTURBATIONS = ("v1_low", "v1_high", "v2_low", "v2_high", "uc_nearer", "uc_farther")
@@ -386,6 +389,10 @@ def reference_branch_statistics(
     - p_x: from ∂T/∂x (:func:`branch_px`); without it, the central difference of the times, which
       is p_x only on a flat branch. A branch that is not flat raises SlownessRequiredError.
     - Regimes: from the paths (:func:`path_pair_regimes`); without them, from the estimated u_c.
+    - When the paths show no refracted arrival, only v1 is estimated and every receiver lies
+      before u_c: C2a, C2b and C3b are scored, and C1, which needs v2, is not applicable
+      (amendment 2, deviation 1). Without paths, such a branch makes ``estimate_parameters``
+      raise ValueError, as before.
     - With the reference slowness, also the signed formulation with the reference p̄_x and
       p̄_z,j (the validity check of amendment 2) and each model's |p̂_z,j - p̄_z,j| (s/m)."""
     times = np.asarray(times_s, dtype=np.float64)
@@ -409,24 +416,39 @@ def reference_branch_statistics(
             )
         px = central_difference_px(u, t)
         pz_reference = None
-    parameters = estimate_parameters(u, px)
-    if paths is None:
-        masks = {name: pair_regime(u >= parameters.u_crossover) == name for name in REGIMES}
-        kinds = None
-    else:
+    kinds = None
+    if paths is not None:
         kinds = [path_kind(label) for label, k in zip(paths, keep, strict=True) if k]
+    no_refraction = kinds is not None and "refracted" not in kinds
+    if no_refraction:
+        v1 = estimate_v1(px)
+        models = DIRECT_MODELS
+        pz_model = {m: pair_vertical_slowness_direct(m, u, z, source_z, v1) for m in models}
+        record: dict = {
+            "v1_m_per_s": v1,
+            "v2_m_per_s": None,
+            "u_crossover_m": None,
+            "pz_refracted_s_per_m": None,
+        }
+    else:
+        parameters = estimate_parameters(u, px)
+        models = MODELS
+        pz_model = {m: pair_vertical_slowness(m, u, z, source_z, parameters) for m in models}
+        record = parameter_record(parameters)
+    if kinds is None:
+        masks = {name: pair_regime(u >= parameters.u_crossover) == name for name in REGIMES}
+    else:
         masks = path_pair_regimes(kinds)
     reference_increment = np.diff(t)
     px_mean, du, dz = adjacent_mean(px), np.diff(u), np.diff(z)
-    pz_model = {m: pair_vertical_slowness(m, u, z, source_z, parameters) for m in MODELS}
     residual = {
-        m: signed_increment(px_mean, du, dz, pz_model[m]) - reference_increment for m in MODELS
+        m: signed_increment(px_mean, du, dz, pz_model[m]) - reference_increment for m in models
     }
-    stacked = np.vstack([residual[m] for m in MODELS])
+    stacked = np.vstack([residual[m] for m in models])
     result: dict = {
         "n_receivers": int(keep.sum()),
         "n_receivers_without_reference": int(np.count_nonzero(~keep)),
-        "parameters": parameter_record(parameters),
+        "parameters": record,
         "model_spread_ms": float(np.max(np.ptp(stacked, axis=0))) * 1e3,
         "all_pairs": {m: residual_statistics(r, threshold_ms) for m, r in residual.items()},
         "regimes": {
@@ -436,6 +458,13 @@ def reference_branch_statistics(
         "px_source": "reference slowness" if has_slowness else "central difference",
         "regime_source": "estimated u_crossover" if paths is None else "reference paths",
     }
+    if no_refraction:
+        result["refracted_regime"] = "none in the reference paths: v1 only (deviation 1)"
+        result["models_not_applicable"] = {
+            m: "needs v2 (p_z,r), and the branch has no refracted arrival"
+            for m in MODELS
+            if m not in models
+        }
     if kinds is not None:
         refracted_u = u[np.asarray(kinds) == "refracted"]
         result["first_refracted_u_m"] = float(refracted_u.min()) if refracted_u.size else None
@@ -455,7 +484,7 @@ def reference_branch_statistics(
             for name, mask in masks.items()
         }
         result["pz_deviation_s_per_m"] = {
-            name: {m: _abs_statistics(pz_model[m][mask] - pz_pair_reference[mask]) for m in MODELS}
+            name: {m: _abs_statistics(pz_model[m][mask] - pz_pair_reference[mask]) for m in models}
             for name, mask in masks.items()
         }
     return result

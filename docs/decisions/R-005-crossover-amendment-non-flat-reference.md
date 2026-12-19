@@ -84,3 +84,10 @@ increment $\bar p_x\Delta u_j+\hat p_z\Delta z_j$ counts the topography twice. A
 - The forward-modelling outputs are labelled UNVALIDATED until its Stage 2. This test uses only
   the gather's geometry and the solver's reference times, not the simulated waveforms.
 - The R- record that selects the model is the next one, R-006.
+
+## Later change
+
+**2026-12-19, owner ("Score it and rerun"):** a provided branch whose reference paths show no
+refracted arrival is scored with $\hat v_1$ alone, and C1 is not applicable there. Without this,
+the all-direct right branch of `topo_dip_undulating` was skipped. Recorded as
+[deviation 1](../experiments/crossover/README.md#deviation-1-from-amendment-2) of the amendment.

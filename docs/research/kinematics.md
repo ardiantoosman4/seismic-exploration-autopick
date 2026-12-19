@@ -129,6 +129,10 @@ Every option uses some of these, estimated along a branch:
 3. **Crossover $u_c$.** The start of the last run of receivers whose $p_x$ is below the midpoint
    $(1/\hat v_1+1/\hat v_2)/2$.
 
+On a branch whose reference paths show no refracted arrival, only $\hat v_1$ is estimated. Every
+receiver then lies before $u_c$, and the models that need $v_2$ are not applicable
+([crossover amendment 2, deviation 1](../experiments/crossover/README.md#deviation-1-from-amendment-2)).
+
 In M3 the $p_x$ values come from the closed-form times (analytic part) or from the reference
 files (data part). There they are the reference travel-time gradient. Only on a flat branch may
 they be the central difference of the reference times, since along a slope that difference also

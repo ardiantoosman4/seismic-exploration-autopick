@@ -14,6 +14,10 @@ value (kinematics.md §2), the receiver values p̂_z(u) are:
 The pair value is p̂_z(u_j) for C1, C2a and C2b (V5 §4.4, Model C2), and the mean
 p̄_z,j = (p̂_z(u_j-1) + p̂_z(u_j)) / 2 of the C2b values for C3b (V5 §4.4, Model C3; R-004).
 
+On a branch with no refracted regime every receiver lies before u_c, so C2a, C2b and C3b need only
+v1, and C1, which uses p_z,r everywhere, is not defined (``pair_vertical_slowness_direct``;
+crossover amendment 2, deviation 1).
+
 Units: velocities in m/s, slownesses in s/m, u and z in m (u is the horizontal distance from the
 shot along the profile; z is positive up). C3e (kinematics.md §5.4) is held back by the crossover
 design and is not implemented.
@@ -32,6 +36,8 @@ RECEIVER_MODELS = ("C1", "C2a", "C2b")
 """Models defined by a value at each receiver."""
 MODELS = (*RECEIVER_MODELS, "C3b")
 """Every model, in the order the crossover decision rule takes them."""
+DIRECT_MODELS = ("C2a", "C2b", "C3b")
+"""Models defined on a branch with no refracted regime: they need only v1."""
 MAX_ITERATIONS = 20
 
 
@@ -64,6 +70,27 @@ def pz_refracted(v1: float, v2: float) -> float:
     return float(np.sqrt(1.0 / v1**2 - 1.0 / v2**2))
 
 
+def estimate_v1(px: ArrayLike) -> float:
+    """v1 = 1 / max p_x (m/s) over the finite apparent slownesses p_x (s/m) of a branch, since
+    p_x <= 1/v1 in the top layer, with equality for a horizontal ray (kinematics.md §5.2)."""
+    px_arr = np.asarray(px, dtype=np.float64)
+    finite = px_arr[np.isfinite(px_arr)]
+    if finite.size == 0 or finite.max() <= 0:
+        raise ValueError("v1 needs at least one finite, positive p_x on the branch.")
+    return 1.0 / float(finite.max())
+
+
+def direct_ray_pz(u: ArrayLike, z: ArrayLike, source_z: float, v1: float) -> NDArray[np.float64]:
+    """p_z = (z - z_s) / (v1 D) (s/m) of the straight direct ray at each receiver, with
+    D = sqrt(u² + (z - z_s)²) (kinematics.md §2). u > 0 (m), z and source_z elevations (m)."""
+    u_arr = np.asarray(u, dtype=np.float64)
+    z_arr = np.asarray(z, dtype=np.float64)
+    if np.any(u_arr <= 0):
+        raise ValueError("C2b needs u > 0: a receiver at the shot has no direct-ray direction.")
+    dz = z_arr - source_z
+    return dz / (v1 * np.hypot(u_arr, dz))
+
+
 def _last_run_start(below: NDArray[np.bool_]) -> int | None:
     """Index where the last run of True values starts; None if the last value is False."""
     if below.size == 0 or not below[-1]:
@@ -92,7 +119,7 @@ def estimate_parameters(u: ArrayLike, px: ArrayLike) -> SlownessParameters:
     if u_f.size < 2:
         raise ValueError("At least two receivers with a finite p_x are needed to estimate v1, v2.")
 
-    slowness_1 = float(px_f.max())
+    slowness_1 = float(px_f.max())  # 1 / estimate_v1, without the round trip
     slowness_2 = float(px_f[-1])
     start: int | None = None
     for _ in range(MAX_ITERATIONS):
@@ -134,10 +161,7 @@ def vertical_slowness(
     if model == "C2a":
         return np.where(refracted, pz_r, 0.0)
     if model == "C2b":
-        if np.any(u_arr <= 0):
-            raise ValueError("C2b needs u > 0: a receiver at the shot has no direct-ray direction.")
-        dz = z_arr - source_z
-        direct = dz / (parameters.v1 * np.hypot(u_arr, dz))
+        direct = direct_ray_pz(u_arr, z_arr, source_z, parameters.v1)
         return np.where(refracted, pz_r, direct)
     raise ValueError(
         f"Unknown receiver model {model!r}; expected one of {RECEIVER_MODELS}. "
@@ -160,3 +184,22 @@ def pair_vertical_slowness(
     if model in RECEIVER_MODELS:
         return vertical_slowness(model, u, z, source_z, parameters)[1:]
     raise ValueError(f"Unknown vertical-slowness model {model!r}; expected one of {MODELS}.")
+
+
+def pair_vertical_slowness_direct(
+    model: str, u: ArrayLike, z: ArrayLike, source_z: float, v1: float
+) -> NDArray[np.float64]:
+    """p̂_z,j (s/m) for each pair of a branch with no refracted regime (length n - 1), for a model
+    of DIRECT_MODELS: 0 for C2a; the straight direct ray's p_z at receiver j for C2b, and its mean
+    over the pair for C3b. Arguments as for ``vertical_slowness``, with v1 in m/s."""
+    if model not in DIRECT_MODELS:
+        raise ValueError(
+            f"Model {model!r} is not defined without a refracted regime; expected one of "
+            f"{DIRECT_MODELS}. C1 needs v2 for p_z,r."
+        )
+    direct = direct_ray_pz(u, z, source_z, v1)
+    if model == "C2a":
+        return np.zeros(direct.size - 1)
+    if model == "C2b":
+        return direct[1:]
+    return adjacent_mean(direct)

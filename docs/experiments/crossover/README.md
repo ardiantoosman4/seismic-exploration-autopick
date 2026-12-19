@@ -2,7 +2,8 @@
 
 **Milestone:** M3 (kinematic part; the picking part follows in M8) · **Status:** Reported,
 with [amendment 1](#amendment-1-candidate-c3b-and-robustness-on-direct-pairs);
-[amendment 2](#amendment-2-non-flat-provided-gathers) approved, not yet run ·
+[amendment 2](#amendment-2-non-flat-provided-gathers) approved, with
+[deviation 1](#deviation-1-from-amendment-2), not yet run ·
 **Design approved by owner:** 2026-12-19, with C1, C2a and C2b as candidates and C3e held back
 
 ## Objective
@@ -561,4 +562,22 @@ A failure is a bug, not a result:
   that of run `20261219-114858-amendment1`.
 
 The last two are checked by comparing the two `metrics.json` files, and reported here.
+
+### Deviation 1 from amendment 2
+
+**Decided by owner:** 2026-12-19 ("Score it and rerun"), after a run and before the evidence run.
+
+- **What happened.** Run `20261219-131254-amendment2`, from commit `b633067` with a clean tree,
+  skipped the right branch of `topo_dip_undulating`. Every first arrival there is direct. With
+  the reference $p_x$ the estimate correctly found no refracted regime and raised an error. The
+  code then skipped the branch, as it does a branch too short to reach the head wave. So none of
+  its 99 pairs were scored, among them 83 of the gather's 102 receivers with a path along the
+  surface, the main test of hypothesis 2. That run is not promoted and is not evidence.
+- **The change.** A branch whose reference paths show no refracted arrival is scored with
+  $\hat v_1$ alone (kinematics.md §5.2, step 1). Every receiver lies before $u_c$, so C2a, C2b
+  and C3b take their direct-wave values. C1 uses $p_{z,r}$, which needs $v_2$, so it is reported
+  as not applicable there. A branch without a path column is handled as before.
+- **Unchanged:** the criteria, the hypotheses, the analytic part and every branch that has a
+  refracted arrival. The evidence run must reproduce the left branch of run
+  `20261219-131254-amendment2` exactly.
 
