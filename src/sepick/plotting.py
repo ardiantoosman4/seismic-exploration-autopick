@@ -204,6 +204,7 @@ def vertical_slowness_figure(
 
 
 ONSET_SERIES = {"none": "#257de0", "bandpass": "#f47230"}
+PICKER_MARKERS = {"onset_llr": ("o", "Λ"), "filter_picker": ("x", "FilterPicker")}
 REFERENCE_SERIES = {"first_break_ms": TEXT, "waveform_onset_ms": TEXT_SECONDARY}
 
 
@@ -212,12 +213,16 @@ def onset_picks_figure(
     offset_m: np.ndarray,
     times_s: np.ndarray,
     data: np.ndarray,
-    picks_s: dict[str, np.ndarray],
+    picks_s: dict[str, dict[str, np.ndarray]],
     references_s: dict[str, np.ndarray],
     title: str,
 ) -> None:
-    """The gather as an image (each trace scaled to its own peak), with the single-trace picks of
-    each preprocessing variant and the reference times, against signed offset."""
+    """The gather as an image (each trace scaled to its own peak), with the single-trace picks and
+    the reference times, against signed offset.
+
+    ``picks_s`` maps a picker to its picks per preprocessing variant. The colour shows the
+    variant, and the marker the picker.
+    """
     order = np.argsort(offset_m)
     peak = np.nanmax(np.abs(data), axis=1, keepdims=True)
     scaled = np.divide(data, peak, out=np.zeros_like(data, dtype=float), where=peak > 0)
@@ -244,16 +249,18 @@ def onset_picks_figure(
             linestyle="-" if name == "first_break_ms" else "--",
             label=f"reference {name}",
         )
-    for name, values in picks_s.items():
-        ax.plot(
-            offset_m[order],
-            values[order] * 1e3,
-            linestyle="none",
-            marker="o",
-            markersize=3,
-            color=ONSET_SERIES.get(name, TEXT_SECONDARY),
-            label=f"pick, {name}",
-        )
+    for picker, variants in picks_s.items():
+        marker, label = PICKER_MARKERS.get(picker, ("o", picker))
+        for name, values in variants.items():
+            ax.plot(
+                offset_m[order],
+                values[order] * 1e3,
+                linestyle="none",
+                marker=marker,
+                markersize=3 if marker == "o" else 4,
+                color=ONSET_SERIES.get(name, TEXT_SECONDARY),
+                label=f"{label} pick, {name}",
+            )
     ax.set_xlabel("Signed offset (m)", color=TEXT)
     _style(ax, "Time after the shot (ms)")
     ax.grid(False)

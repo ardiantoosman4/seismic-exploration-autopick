@@ -4,7 +4,8 @@
 
 Writes a run folder under results/single_trace_onset/. For each gather named in the config: trace
 QC, each preprocessing variant (none, and the causal band-pass), the onset log-likelihood ratio
-of V5 §5 and its maximum as the pick; then accuracy and coverage against the reference file.
+of V5 §5 and its maximum as the pick, and, if configured, FilterPicker's first pick (amendment 1,
+R-010); then accuracy and coverage against the reference file.
 Exit code 0 when every validity check of the design passes, 1 otherwise. The scientific logic is
 in sepick.preprocessing, sepick.likelihood.single_trace and sepick.evaluation.
 """
@@ -19,6 +20,7 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
+from sepick.benchmarks.filter_picker import first_picks
 from sepick.evaluation.accuracy import accuracy
 from sepick.evaluation.coverage import coverage, qc_agreement
 from sepick.evaluation.vertical_slowness_comparison import path_kind
@@ -26,6 +28,7 @@ from sepick.experiment import (
     BandpassConfig,
     Catalog,
     CatalogGather,
+    FilterPickerConfig,
     OnsetGatherConfig,
     PickerConfig,
     SingleTraceOnsetConfig,
@@ -44,7 +47,6 @@ from sepick.preprocessing.trace_qc import trace_qc
 ROOT = Path(__file__).resolve().parents[2]
 EXPERIMENT = "single_trace_onset"
 DEFAULT_CONFIG = Path(__file__).resolve().parent / "config.yaml"
-VARIANTS = ("none", "bandpass")
 
 
 def ms(values: NDArray[np.floating]) -> list[float | None]:
@@ -61,6 +63,26 @@ def pick_times(
     """Single-trace picks (s after the shot); NaN on unusable traces and where none is defined."""
     min_segment = max(1, round(picker.likelihood.min_segment_ms * 1e-3 / gather.dt_s))
     index = best_onset(onset_llr(data, min_segment, picker.likelihood.variance_floor_relative))
+    picks = gather.t_first_s + index * gather.dt_s
+    return np.where(valid & (index >= 0), picks, np.nan)
+
+
+def filter_picker_times(
+    gather: ShotGather,
+    data: NDArray[np.floating],
+    valid: NDArray[np.bool_],
+    settings: FilterPickerConfig,
+) -> NDArray[np.float64]:
+    """FilterPicker's first pick per trace (s after the shot, R-010); NaN where there is none."""
+    index = first_picks(
+        data,
+        gather.dt_s,
+        settings.filter_window_s,
+        settings.longterm_window_s,
+        settings.t_up_s,
+        settings.threshold_1,
+        settings.threshold_2,
+    )
     picks = gather.t_first_s + index * gather.dt_s
     return np.where(valid & (index >= 0), picks, np.nan)
 
@@ -139,10 +161,15 @@ def run_gather(
         groups["path_kind"] = np.array([path_kind(label) for label in joined.path])
 
     variants = {"none": picker.preprocessing.bandpass, "bandpass": config.bandpass_variant}
-    picks = {
-        name: pick_times(gather, preprocess(gather, bandpass), qc.valid, picker)
-        for name, bandpass in variants.items()
+    inputs = {name: preprocess(gather, bandpass) for name, bandpass in variants.items()}
+    picks: dict[str, dict[str, NDArray[np.float64]]] = {
+        "onset_llr": {name: pick_times(gather, x, qc.valid, picker) for name, x in inputs.items()}
     }
+    if config.filter_picker is not None:
+        picks["filter_picker"] = {
+            name: filter_picker_times(gather, x, qc.valid, config.filter_picker)
+            for name, x in inputs.items()
+        }
     tolerance_s = config.tolerance_ms * 1e-3
     result.update(
         {
@@ -162,16 +189,19 @@ def run_gather(
                 "traces_without_row": list(joined.traces_without_row),
                 "dead_traces_with_time": list(joined.dead_traces_with_time),
             },
-            "variants": {
-                name: scores(
-                    picks[name],
-                    references,
-                    groups,
-                    np.isfinite(picks[name]),
-                    gather.dt_s,
-                    tolerance_s,
-                )
-                for name in VARIANTS
+            "pickers": {
+                method: {
+                    name: scores(
+                        values,
+                        references,
+                        groups,
+                        np.isfinite(values),
+                        gather.dt_s,
+                        tolerance_s,
+                    )
+                    for name, values in by_variant.items()
+                }
+                for method, by_variant in picks.items()
             },
             "traces": {
                 "receiver_id": gather.receiver_id.tolist(),
@@ -179,7 +209,10 @@ def run_gather(
                 "qc_reasons": [list(qc.reasons(i)) for i in range(gather.n_traces)],
                 "path": list(joined.path) if joined.path is not None else None,
                 **{column: ms(values) for column, values in references.items()},
-                "pick_ms": {name: ms(values) for name, values in picks.items()},
+                "pick_ms": {
+                    method: {name: ms(values) for name, values in by_variant.items()}
+                    for method, by_variant in picks.items()
+                },
             },
         }
     )
@@ -199,22 +232,24 @@ def summary_rows(gathers: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
     rows = []
     for name, result in gathers.items():
         labels = result["labels"]
-        for variant, scored in result["variants"].items():
-            for column, values in scored["accuracy"].items():
-                rows.append(
-                    {
-                        "gather": name,
-                        "scenario": labels["scenario"],
-                        "wavelet": labels["wavelet"],
-                        "snr_db": labels["snr_db"],
-                        "degradations": labels["degradations"],
-                        "variant": variant,
-                        "reference_column": column,
-                        "primary": column == labels["primary_reference_column"],
-                        "coverage": scored["coverage"],
-                        **values,
-                    }
-                )
+        for picker, by_variant in result["pickers"].items():
+            for variant, scored in by_variant.items():
+                for column, values in scored["accuracy"].items():
+                    rows.append(
+                        {
+                            "gather": name,
+                            "scenario": labels["scenario"],
+                            "wavelet": labels["wavelet"],
+                            "snr_db": labels["snr_db"],
+                            "degradations": labels["degradations"],
+                            "picker": picker,
+                            "variant": variant,
+                            "reference_column": column,
+                            "primary": column == labels["primary_reference_column"],
+                            "coverage": scored["coverage"],
+                            **values,
+                        }
+                    )
     return rows
 
 

@@ -26,6 +26,7 @@ milestone.
 | | `evaluation/vertical_slowness_comparison.py` | The $\hat p_z$ models against closed-form and reference increments (M3, [crossover](../experiments/crossover/README.md)) |
 | | `evaluation/accuracy.py`, `coverage.py`, `shingling.py`, `topography.py`, `sensitivity.py`, `runtime.py` | V5 §14 metrics against reference times |
 | | `benchmarks/sta_lta.py`, `aic.py`, `slant_stack.py` | Baseline pickers (V5 §12); `unet/` later (R-003) |
+| | `benchmarks/filter_picker.py` | FilterPicker (Lomax et al. 2012), compared with $\Lambda$ in M5 ([R-010](../decisions/R-010-filterpicker-comparison.md)) |
 | Orchestration | `experiment.py`, `plotting.py` | Config loading, the dataset catalogue, run folders, manifests, figures |
 
 Experiment scripts in `experiments/<name>/run.py` read a YAML config. They call package

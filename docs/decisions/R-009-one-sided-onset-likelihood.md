@@ -72,7 +72,12 @@ spread over later phases, so the rise at the arrival wins on clean traces.
   - `test_a_fall_in_variance_scores_zero`;
   - `test_strong_early_energy_and_a_quiet_tail_pick_the_onset`;
   - `test_a_trace_that_only_gets_quieter_has_no_onset`.
-- **The rerun:** [results of deviation 1](../experiments/single_trace_onset/README.md#results-of-deviation-1).
+- **The rerun:** run [`20261219-140034-deviation1`](../experiments/single_trace_onset/evidence/20261219-140034-deviation1/),
+  from commit `8684fb2`, and its
+  [results](../experiments/single_trace_onset/README.md#results-of-deviation-1). Within 45 m of
+  the shot, no minimum-phase trace is now picked more than 50 ms from `first_break_ms`. On the
+  clean gathers the RMSE falls from 115.60 to 12.75 ms (flat) and from 81.59 to 15.49 ms
+  (undulating), without a filter.
 
 ## Consequences
 

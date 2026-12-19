@@ -24,11 +24,13 @@ decided here.
 | [R-007](R-007-reference-instant-minimum-phase.md) | Picks are scored against the kinematic arrival time, on minimum-phase gathers (Q-004) | Research | Accepted | 2026-12-19 |
 | [R-008](R-008-dataset-splits.md) | Dataset splits: every gather on hand is for development; one model, one split | Research | Accepted | 2026-12-19 |
 | [R-009](R-009-one-sided-onset-likelihood.md) | The single-trace onset likelihood allows only a rise in variance (Q-008) | Research | Accepted | 2026-12-19 |
+| [R-010](R-010-filterpicker-comparison.md) | FilterPicker is scored beside the onset likelihood in M5 | Research | Accepted | 2026-12-19 |
 | [S-001](S-001-environment.md) | Environment: Python 3.11 with uv, on macOS and Windows | Software | Accepted | 2026-12-19 |
 | [S-002](S-002-architecture.md) | Package architecture and import rules | Software | Accepted | 2026-12-19 |
 | [S-003](S-003-data-figure-evidence-policy.md) | Data, figure and evidence policy | Software | Accepted | 2026-12-19 |
 | [S-004](S-004-conventions.md) | Coordinate, time, file and accuracy conventions | Software | Accepted | 2026-12-19 |
 | [S-005](S-005-git-workflow.md) | Git workflow | Software | Accepted | 2026-12-19 |
+| [S-006](S-006-filterpicker-dependency.md) | Dependency on the PyPI package `filterpicker` (R-010) | Software | Accepted | 2026-12-19 |
 
 ## Template
 

@@ -1,7 +1,8 @@
 # single_trace_onset
 
 **Milestone:** M5 · **Status:** [Deviation 1](#deviation-1-a-one-sided-likelihood) adopted
-([R-009](../../decisions/R-009-one-sided-onset-likelihood.md)); rerun pending · **Design approved by owner:** 2026-12-19,
+([R-009](../../decisions/R-009-one-sided-onset-likelihood.md)), rerun reported; [amendment 1](#amendment-1-filterpicker)
+([R-010](../../decisions/R-010-filterpicker-comparison.md)) decided · **Design approved by owner:** 2026-12-19,
 including the seven design choices listed under *Method*
 
 ## Objective
@@ -315,5 +316,125 @@ length.
 
 ## Results of deviation 1
 
-Pending the rerun.
+**Evidence:** run [`20261219-140034-deviation1`](evidence/20261219-140034-deviation1/), from commit `8684fb2` with a clean working
+tree (macOS). It uses the same config as the first run except the label, on the same 13 gathers.
+Every number below is in its `metrics.json`; the counts of misses come from its per-trace values.
+
+**Validity of the run:** both checks pass again. All 13 gathers' hashes match. QC flags exactly
+the 8 muted traces on each dead-trace copy, and nothing elsewhere. Every trace that passes QC has
+a positive $\Lambda$ somewhere, so coverage is 1.000 on every gather, and 0.960 on the two
+dead-trace copies.
+
+**The near-shot misses are gone.**
+- Within 45 m of the shot, no trace of any minimum-phase gather is picked more than 50 ms from
+  `first_break_ms`, with or without the filter.
+- In the first run there were 9 such traces on every flat gather and 7 on every undulating one
+  (fewer with the band-pass on the clean ones).
+- On the clean gathers the RMSE falls from 115.60 to 12.75 ms (flat) and from 81.59 to 15.49 ms
+  (undulating), without a filter.
+
+**Accuracy against `first_break_ms`.** For each gather: MAE and the median signed error in ms,
+then the share within 2 samples and within 5 ms.
+
+| Gather | SNR (dB) | No filter: MAE, median signed | No filter: within 2 samples, 5 ms | Band-pass: MAE, median signed | Band-pass: within 2 samples, 5 ms |
+|---|---|---|---|---|---|
+| `flat_two_layer_minimum_phase` | clean | 11.48, −11.70 | 0.00, 0.30 | 4.60, +4.33 | 0.07, 0.66 |
+| `flat_two_layer_minimum_phase_dead` | clean | 11.63, −11.70 | 0.00, 0.30 | 4.61, +4.33 | 0.07, 0.65 |
+| `flat_two_layer_minimum_phase_snr20` | 20 | 130.52, +139.33 | 0.01, 0.08 | 140.71, +150.33 | 0.00, 0.00 |
+| `flat_two_layer_minimum_phase_snr10` | 10 | 155.56, +153.33 | 0.01, 0.04 | 166.46, +163.33 | 0.00, 0.00 |
+| `flat_two_layer_minimum_phase_snr5` | 5 | 173.21, +157.62 | 0.01, 0.03 | 185.98, +169.29 | 0.00, 0.00 |
+| `flat_two_layer_minimum_phase_snr0` | 0 | 193.74, +157.29 | 0.01, 0.03 | 209.30, +168.63 | 0.00, 0.00 |
+| `topo_dip_undulating_minimum_phase` | clean | 12.92, −14.45 | 0.15, 0.24 | 5.43, +3.25 | 0.17, 0.45 |
+| `topo_dip_undulating_minimum_phase_dead` | clean | 13.32, −14.79 | 0.13, 0.21 | 5.35, +3.02 | 0.18, 0.46 |
+| `topo_dip_undulating_minimum_phase_snr20` | 20 | 142.84, +151.85 | 0.00, 0.04 | 144.10, +153.62 | 0.00, 0.00 |
+| `topo_dip_undulating_minimum_phase_snr10` | 10 | 171.09, +181.85 | 0.01, 0.01 | 184.19, +195.12 | 0.00, 0.00 |
+| `topo_dip_undulating_minimum_phase_snr5` | 5 | 181.56, +186.81 | 0.00, 0.01 | 186.69, +194.48 | 0.00, 0.01 |
+| `topo_dip_undulating_minimum_phase_snr0` | 0 | 175.94, +161.12 | 0.00, 0.01 | 188.99, +153.56 | 0.00, 0.01 |
+
+**The Ricker gather `topo_dip_undulating`** is unchanged. Its median signed error without a
+filter is −102.44 ms against `first_break_ms` and −31.83 ms against `waveform_onset_ms`. With the
+band-pass it is −92.31 and −22.46 ms. No pick is within 5 ms of either column.
+
+**By offset band, without a filter:** median signed error in ms, then the share within 5 ms.
+
+| Gather | 0–300 m | 300–600 m | 600–900 m | 900–1200 m | 1200–1500 m | 1500–1800 m |
+|---|---|---|---|---|---|---|
+| `flat_two_layer_minimum_phase` | −18.7, 0.00 | −13.1, 0.00 | −11.7, 0.00 | −11.2, 0.00 | −4.7, 1.00 | −4.7, 1.00 |
+| `flat_two_layer_minimum_phase_snr20` | +8.5, 0.32 | +202.3, 0.00 | +132.6, 0.00 | +88.1, 0.00 | +141.3, 0.00 | +204.3, 0.00 |
+| `flat_two_layer_minimum_phase_snr0` | +12.7, 0.14 | +203.4, 0.00 | +149.0, 0.00 | +119.0, 0.00 | +347.8, 0.00 | +383.3, 0.00 |
+| `topo_dip_undulating_minimum_phase` | −22.6, 0.00 | −19.5, 0.00 | −11.1, 0.35 | −7.3, 0.50 | −6.0, 0.35 | −7.6, 0.00 |
+| `topo_dip_undulating_minimum_phase_snr20` | +10.2, 0.21 | +267.7, 0.00 | +213.1, 0.00 | +148.8, 0.00 | +87.7, 0.00 | +126.9, 0.00 |
+| `topo_dip_undulating_minimum_phase_snr0` | +17.4, 0.03 | +238.6, 0.00 | +188.4, 0.03 | +141.0, 0.00 | +127.7, 0.00 | −414.6, 0.00 |
+
+**By path kind**, on the minimum-phase `topo_dip_undulating`: median signed error, then the
+share within 5 ms.
+
+| Path | Traces | Clean, no filter | Clean, band-pass | 20 dB, no filter | 20 dB, band-pass |
+|---|---|---|---|---|---|
+| Straight direct | 90 | −21.4 ms, 0.00 | −3.3 ms, 0.58 | +54.5 ms, 0.09 | +44.9 ms, 0.00 |
+| Direct along the surface | 102 | −5.3 ms, 0.47 | +6.7 ms, 0.28 | +195.4 ms, 0.00 | +206.3 ms, 0.00 |
+| Refracted | 9 | −6.5 ms, 0.00 | +3.0 ms, 1.00 | +46.3 ms, 0.00 | +57.0 ms, 0.00 |
+
+**Against the hypotheses**
+
+1. **Refuted, as in the first run.** On the clean minimum-phase gathers without a filter, the
+   picks still come before `first_break_ms`: −11.70 ms (flat) and −14.45 ms (undulating) median.
+   With the band-pass the median is +4.33 and +3.25 ms, which includes the filter's delay
+   (17.13 ms at 12 Hz).
+2. **Partly confirmed, as in the first run.** On the Ricker gather the picks lie about 100 ms
+   before `first_break_ms`, and about 32 ms before `waveform_onset_ms`.
+3. **Confirmed.** The MAE now grows as the SNR falls: on the flat gather from 130.52 ms at 20 dB
+   to 193.74 ms at 0 dB, and on the undulating gather from 142.84 ms at 20 dB to 181.56 ms at
+   5 dB (175.94 ms at 0 dB).
+   - Near the shot (0–300 m), where the first arrival is strongest, the median error is now
+     +8.5 to +17.4 ms at 20 and 0 dB.
+   - Beyond 300 m the picks are still 88 to 383 ms late: weak arrivals are missed and later,
+     stronger phases are picked, as the hypothesis expected. Preferring the first arrival is
+     M6's task.
+   - The one exception is the farthest band of the undulating gather at 0 dB, where the picks
+     come 414.6 ms early, in the noise before the arrival.
+   - On the undulating gather at 20 dB, the arrivals along the surface are missed most
+     (+195.4 ms), as the hypothesis expected.
+4. **Confirmed.** QC flags exactly the muted channels, and no trace of any other gather.
+
+## Amendment 1: FilterPicker
+
+*Decided by the owner on 2026-12-19 ([R-010](../../decisions/R-010-filterpicker-comparison.md),
+[S-006](../../decisions/S-006-filterpicker-dependency.md)).* The owner asked for FilterPicker
+(Lomax, Satriano and Vassallo 2012). It is scored beside $\Lambda$, not in place of it, because
+M6 to M8 build on $\Lambda$.
+
+**Method.**
+- `benchmarks/filter_picker.py` runs the PyPI package `filterpicker` 1.1.0 on each trace that
+  passes QC, after each preprocessing variant. The pick is FilterPicker's first pick.
+- A trace with no pick is not accepted, so coverage can fall below 1.
+- FilterPicker's uncertainty output is discarded (R-001).
+- Everything else follows the design: the gathers, the reference columns, the metrics and the
+  checks.
+- The config adds the `filter_picker` block, and its label is `amendment1`.
+
+**Settings** (sample interval 1 ms), chosen by the owner and not tuned:
+
+| Setting | Value | Why |
+|---|---|---|
+| `filter_window_s` | 0.256 s | Bands down to 7.8 Hz, covering the 12 Hz wavelet |
+| `longterm_window_s` | 0.05 s | Triggers within it are discarded, and the records start only 80 to 100 ms before the shot |
+| `t_up_s` | 0.02 s | The package default in samples |
+| `threshold_1`, `threshold_2` | 10, 10 | The package defaults |
+
+**What to expect.** A look at three gathers before the run, outside it, suggests that:
+- on the clean gathers, FilterPicker triggers long before the arrival. Its characteristic
+  function does not depend on scale, and the faint energy before the arrival is enough to
+  trigger it;
+- on the noisy copies, its characteristic function rarely stays above S2 for `t_up_s`. With a
+  50 ms long-term window, its running mean adapts within a period of the 12 Hz wavelet.
+
+The run reports what happens on all 13 gathers.
+
+**Success criteria.** None beyond those of the design: the validity checks must pass, and the
+results are reported.
+
+### Results of amendment 1
+
+Pending the run.
 

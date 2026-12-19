@@ -260,6 +260,18 @@ class PickerConfig(StrictModel):
 # --- single_trace_onset (docs/experiments/single_trace_onset/README.md) -------------------------
 
 
+class FilterPickerConfig(StrictModel):
+    """FilterPicker's parameters (Lomax et al. 2012), the comparison picker of R-010."""
+
+    filter_window_s: float = Field(gt=0, description="Longest filter period, rounded up (s)")
+    longterm_window_s: float = Field(
+        gt=0, description="Running mean and deviation; no pick in it (s)"
+    )
+    t_up_s: float = Field(gt=0, description="Window of the mean tested against threshold_2 (s)")
+    threshold_1: float = Field(gt=0, description="S1, on the characteristic function")
+    threshold_2: float = Field(gt=0, description="S2, on its mean over t_up_s")
+
+
 class OnsetGatherConfig(StrictModel):
     id: str = Field(pattern=NAME_PATTERN, description="Catalogue ID")
     known_dead_receivers: list[int] = Field(
@@ -276,6 +288,9 @@ class SingleTraceOnsetConfig(StrictModel):
     offset_band_m: float = Field(gt=0, description="Width of the offset bands (m)")
     bandpass_variant: BandpassConfig = Field(description="The variant computed beside the picker")
     group_delay_frequency_hz: float = Field(gt=0, description="Where the delay is reported (Hz)")
+    filter_picker: FilterPickerConfig | None = Field(
+        default=None, description="Amendment 1 (R-010): FilterPicker, scored beside Lambda"
+    )
     gathers: list[OnsetGatherConfig] = Field(min_length=1)
 
     @model_validator(mode="after")

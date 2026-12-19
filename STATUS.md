@@ -1,7 +1,7 @@
 # Project Status
 
 **Updated:** 2026-12-19 · **Active milestone:** M5, Single-trace onset detection (next task: the
-rerun of `single_trace_onset` with the one-sided likelihood, R-009)
+run of `single_trace_onset` amendment 1, FilterPicker, R-010)
 
 This is the only file that records milestone progress and what has been validated. The
 milestones and phases follow Research Plan V5 §17, as changed by [R-002](docs/decisions/R-002-no-eikonal-no-synthetic-generation.md) (no eikonal
@@ -75,16 +75,21 @@ same commit as the work it describes.
   to evidence.
 - **Now:** M5, Single-trace onset detection: the first picker, scored against the reference
   files.
-  - The first run of [`single_trace_onset`](docs/experiments/single_trace_onset/README.md#results)
-    is reported (run `20261219-135024-baseline`, commit `20c6507`), and every M5 criterion links
-    to evidence.
-  - QC flags exactly the muted traces. On the clean minimum-phase gathers the picks come 11 to
-    14 ms early without a filter (median signed error).
-  - Under noise, at every level from 20 to 0 dB, the median pick is 176 to 273 ms late.
-  - The worst errors are near the shot, where the likelihood as designed also fits a variance
-    decrease. On the owner's request ("correct it"), $\Lambda$ now allows only a rise in
-    variance, as V5 §5's $H_1$ states ([R-009](docs/decisions/R-009-one-sided-onset-likelihood.md)).
-    A rerun of all 13 gathers will replace this run as M5's record.
+  - The first run (`20261219-135024-baseline`) missed near the shot, because its likelihood
+    also scored a fall in variance. On the owner's request ("correct it"), $\Lambda$ now allows
+    only a rise ([R-009](docs/decisions/R-009-one-sided-onset-likelihood.md)).
+  - The rerun, [`20261219-140034-deviation1`](docs/experiments/single_trace_onset/README.md#results-of-deviation-1)
+    (commit `8684fb2`), is M5's record:
+    - within 45 m of the shot, no minimum-phase trace is now picked more than 50 ms off;
+    - QC flags exactly the muted traces;
+    - on the clean gathers the MAE is 11.48 and 12.92 ms without a filter, and 4.60 and 5.43 ms
+      with the band-pass;
+    - under noise, beyond 300 m from the shot, weak first arrivals are still missed. That is
+      M6's task.
+  - On the owner's request, FilterPicker (Lomax et al. 2012) is scored beside $\Lambda$ as
+    [amendment 1](docs/experiments/single_trace_onset/README.md#amendment-1-filterpicker)
+    ([R-010](docs/decisions/R-010-filterpicker-comparison.md), with the PyPI package under
+    [S-006](docs/decisions/S-006-filterpicker-dependency.md)).
 - **Data on hand (local, not committed):**
   - `data/synthetic/flat_two_layer_minimum_phase/`, a flat forward-modelling gather with
     closed-form reference first breaks;
@@ -262,29 +267,32 @@ same commit as the work it describes.
 
 ### M5: Single-trace onset detection
 
-- **Status:** In progress: criteria met, awaiting review. The owner asked for the near-shot
-  misses to be corrected, so [R-009](docs/decisions/R-009-one-sided-onset-likelihood.md) changes the likelihood. The review waits for
-  the rerun, which replaces the evidence below.
+- **Status:** In progress: criteria met, awaiting review, with the rerun under
+  [R-009](docs/decisions/R-009-one-sided-onset-likelihood.md). Amendment 1 adds FilterPicker as
+  a comparison ([R-010](docs/decisions/R-010-filterpicker-comparison.md)); the criteria stay about
+  $\Lambda$.
 - **Objective:** the Gaussian variance-change onset likelihood $\Lambda_{\text{single},j}(t)$
   (V5 §5), with filtering, envelope and trace QC.
 - **Deliverables:** `preprocessing/filtering.py`, `trace_qc.py`; `likelihood/single_trace.py`;
   `evaluation/accuracy.py`, `coverage.py`; `configs/baseline.yaml`. `envelope.py` moved to M7
   ([design](docs/experiments/single_trace_onset/README.md#design-choices-for-the-owner), choice 6).
+  `benchmarks/filter_picker.py` is added ahead of M10 for amendment 1 (R-010).
 - **Acceptance criteria:**
   - [x] Unit test: on a trace with a known variance change, the likelihood peaks at that change.
     `tests/test_single_trace.py::test_peaks_at_a_known_variance_change`, commit `20c6507`.
   - [x] Trace QC flags dead traces (SEG-Y trace ID 2, all-zero or flat traces), checked against
     known dead traces. `tests/test_trace_qc.py`, and the run's check `qc_matches_known_dead`:
-    8 of 8 on each dead-trace copy, none elsewhere.
+    8 of 8 on each dead-trace copy, none elsewhere (both runs).
   - [x] On provided gathers with reference times, the onset error (MAE, share within 1 and 2
     samples) is reported per scenario and noise level.
-    [Results](docs/experiments/single_trace_onset/README.md#results).
+    [Results of deviation 1](docs/experiments/single_trace_onset/README.md#results-of-deviation-1).
 - **Experiments and docs:** [single_trace_onset](docs/experiments/single_trace_onset/README.md) (design approved 2026-12-19).
-- **Evidence:** run [`20261219-135024-baseline`](docs/experiments/single_trace_onset/evidence/20261219-135024-baseline/),
-  from commit `20c6507` with a clean tree.
-- **Outstanding issues:** the rerun under R-009. The single-trace picker misses weak first
-  arrivals under noise and picks later, stronger phases; preferring the first arrival is M6's
-  task.
+- **Evidence:** run [`20261219-140034-deviation1`](docs/experiments/single_trace_onset/evidence/20261219-140034-deviation1/),
+  from commit `8684fb2` with a clean tree. It supersedes run `20261219-135024-baseline` (commit
+  `20c6507`), the record of the two-sided likelihood.
+- **Outstanding issues:** the single-trace picker misses weak first arrivals under noise,
+  beyond about 300 m from the shot, and picks later, stronger phases. Preferring the first
+  arrival is M6's task.
 
 ### M6: First-arrival preference
 
@@ -412,6 +420,8 @@ same commit as the work it describes.
 | [R-007](docs/decisions/R-007-reference-instant-minimum-phase.md) Picks are scored against the kinematic time, on minimum-phase gathers (Q-004) | Research | Owner decision; the lags measured in forward-modelling-seismic's D-016 and Q-009 | 2026-12-19 |
 | [R-008](docs/decisions/R-008-dataset-splits.md) Every gather on hand is for development; one model, one split | Research | Owner decision ([dataset_check design](docs/experiments/dataset_check/README.md)) | 2026-12-19 |
 | [R-009](docs/decisions/R-009-one-sided-onset-likelihood.md) The single-trace onset likelihood allows only a rise in variance (Q-008) | Research | Owner request ("correct it"); run [`20261219-135024-baseline`](docs/experiments/single_trace_onset/evidence/20261219-135024-baseline/) and its [results](docs/experiments/single_trace_onset/README.md#results) | 2026-12-19 |
+| [R-010](docs/decisions/R-010-filterpicker-comparison.md) FilterPicker is scored beside the onset likelihood in M5 | Research | Owner decision in chat | 2026-12-19 |
+| [S-006](docs/decisions/S-006-filterpicker-dependency.md) Dependency on the PyPI package `filterpicker` | Software | Owner decision in chat; `tests/test_filter_picker.py` | 2026-12-19 |
 
 ## Status history
 
@@ -431,3 +441,4 @@ same commit as the work it describes.
 | 2026-12-19 | M4 | In progress → Completed: approved by the owner in chat ("Approve M4") | [dataset_check results](docs/experiments/dataset_check/README.md#results), commit `51b7726` |
 | 2026-12-19 | M5 | Not started → In progress | The [`single_trace_onset` design](docs/experiments/single_trace_onset/README.md) (this update) |
 | 2026-12-19 | M5 | In progress → In progress: criteria met, awaiting review | [single_trace_onset results](docs/experiments/single_trace_onset/README.md#results), run `20261219-135024-baseline` (commit `20c6507`) |
+| 2026-12-19 | M5 | Evidence replaced, still awaiting review: rerun under R-009 | [Results of deviation 1](docs/experiments/single_trace_onset/README.md#results-of-deviation-1), run `20261219-140034-deviation1` (commit `8684fb2`) |

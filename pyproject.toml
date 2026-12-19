@@ -6,6 +6,7 @@ readme = "README.md"
 requires-python = ">=3.11"
 # Lower bounds only: uv.lock pins every package, direct and indirect, for macOS and Windows (S-001).
 dependencies = [
+    "filterpicker>=1.1",
     "matplotlib>=3.8",
     "numpy>=1.26",
     "obspy>=1.4",

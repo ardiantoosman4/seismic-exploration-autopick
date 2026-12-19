@@ -1,7 +1,8 @@
 # single_trace_onset: design approved 2026-12-19 (docs/experiments/single_trace_onset/README.md).
 # Deviation 1 (R-009): the one-sided likelihood; run 20261219-135024-baseline used the two-sided one.
+# Amendment 1 (R-010): FilterPicker scored beside Lambda, with the settings the owner chose.
 # Gathers by catalogue ID (data/catalog.yaml); all are in the development split (R-008).
-label: deviation1
+label: amendment1
 catalog: data/catalog.yaml
 picker: configs/baseline.yaml
 tolerance_ms: 5.0              # V5 §14.1 "predefined time tolerance" (design choice 3)
@@ -11,6 +12,12 @@ bandpass_variant:              # computed beside the baseline (design choice 2)
   high_hz: 40.0
   order: 4
 group_delay_frequency_hz: 12.0
+filter_picker:                 # amendment 1, R-010; sample interval 1 ms
+  filter_window_s: 0.256       # bands down to 7.8 Hz, covering the 12 Hz wavelet
+  longterm_window_s: 0.05      # shorter than the 80-100 ms of record before the shot
+  t_up_s: 0.02
+  threshold_1: 10.0            # S1, the package default
+  threshold_2: 10.0            # S2, the package default
 
 gathers:
   - id: flat_two_layer_minimum_phase

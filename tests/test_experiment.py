@@ -123,5 +123,8 @@ def test_single_trace_onset_and_picker_configs_validate() -> None:
     picker = load_config(repository_path(root, config.picker), PickerConfig)
     assert picker.preprocessing.bandpass is None  # design choice 2: no filter in the baseline
     assert config.bandpass_variant.low_hz < config.bandpass_variant.high_hz
+    # Amendment 1 (R-010): FilterPicker must be able to pick before the earliest arrivals, which
+    # come 80 to 100 ms after the record start.
+    assert config.filter_picker is not None and config.filter_picker.longterm_window_s < 0.08
     dead = {g.id: g.known_dead_receivers for g in config.gathers if g.known_dead_receivers}
     assert all(name.endswith("_dead") for name in dead)
