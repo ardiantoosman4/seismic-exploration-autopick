@@ -1,7 +1,7 @@
 # Project Status
 
-**Updated:** 2026-12-19 · **Active milestone:** M4, Dataset preparation (next task: its design,
-for the owner's approval)
+**Updated:** 2026-12-19 · **Active milestone:** M4, Dataset preparation (next task: build and run
+`dataset_check`)
 
 This is the only file that records milestone progress and what has been validated. The
 milestones and phases follow Research Plan V5 §17, as changed by [R-002](docs/decisions/R-002-no-eikonal-no-synthetic-generation.md) (no eikonal
@@ -65,7 +65,9 @@ same commit as the work it describes.
 - **Decided for accuracy scoring** ([R-007](docs/decisions/R-007-reference-instant-minimum-phase.md), Q-004): picks are scored against the
   kinematic `first_break_ms`, on gathers made with a minimum-phase wavelet. A minimum-phase
   version of `topo_dip_undulating` is requested from forward-modelling-seismic.
-- **Now:** M4, Dataset preparation. Its design comes first, for the owner's approval.
+- **Now:** M4, Dataset preparation. The owner approved the [`dataset_check` design](docs/experiments/dataset_check/README.md),
+  and with it [R-008](docs/decisions/R-008-dataset-splits.md): every gather on hand is in the development split, and gathers of
+  one model share a split. Next: build the catalogue and the join, then run `dataset_check`.
 - **Next:** M5, Single-trace onset detection, the first picker, scored against the reference
   files.
 - **Data on hand (local, not committed):**
@@ -83,7 +85,7 @@ same commit as the work it describes.
 | M1 | 1 Establish the physics | Geometry validation | Completed | [Report](docs/experiments/geometry_validation/README.md#results); tests (M1 block) | 2026-12-19 |
 | M2 | 1 Establish the physics | Eikonal simulation | Dropped ([R-002](docs/decisions/R-002-no-eikonal-no-synthetic-generation.md)) | — | 2026-12-19 |
 | M3 | 1 Establish the physics | Vertical-slowness model selection (C1/C2/C3) | Completed | [crossover report](docs/experiments/crossover/README.md#results); [R-006](docs/decisions/R-006-vertical-slowness-model-c3b.md) | 2026-12-19 |
-| M4 | 2 Develop the picker | Dataset preparation | Not started | — | 2026-12-19 |
+| M4 | 2 Develop the picker | Dataset preparation | In progress | [dataset_check design](docs/experiments/dataset_check/README.md) | 2026-12-19 |
 | M5 | 2 Develop the picker | Single-trace onset detection | Not started | — | 2026-12-19 |
 | M6 | 2 Develop the picker | First-arrival preference | Not started | — | 2026-12-19 |
 | M7 | 2 Develop the picker | Elevation-aware slant stack | Not started | — | 2026-12-19 |
@@ -204,7 +206,7 @@ same commit as the work it describes.
 
 ### M4: Dataset preparation
 
-- **Status:** Not started.
+- **Status:** In progress.
 - **Objective:** register the provided SEG-Y gathers, so that every experiment states exactly
   which data it used. This replaces synthetic waveform generation (R-002).
 - **Deliverables:**
@@ -220,6 +222,8 @@ same commit as the work it describes.
     gathers are not used before M9.
   - [ ] Every gather is labelled with its V5 §13.2 surface scenario (flat, slope, undulating,
     ridge and valley) and any degradations (noise, dead receivers).
+- **Experiments and docs:** [dataset_check](docs/experiments/dataset_check/README.md) (design approved 2026-12-19);
+  [R-008](docs/decisions/R-008-dataset-splits.md) (splits).
 - **Evidence:** none yet.
 
 ### M5: Single-trace onset detection
@@ -346,6 +350,7 @@ same commit as the work it describes.
 | Q-003 | SEG-Y files with several shots: group traces by field record number | Real data (M11) | The owner, once the real-data format is known |
 | Q-005 | How the V5 §9.4 gap-dependent tolerances apply under Option A, where every transition links adjacent receivers | M8 | M8 design |
 | Q-006 | Which branch a receiver at zero horizontal offset from the shot belongs to. For now it belongs to neither (`io/geometry.py`, `at_source`). The provided flat gather has one (receiver 21). Proposal: it starts both branches as their first receiver, and M8 decides how its two picks are merged. | M8 | M8 design |
+| Q-007 | Validation and test gathers: models of their own, with different velocity contrasts, topographies and receiver spacings ([R-008](docs/decisions/R-008-dataset-splits.md)) | M9 | forward-modelling-seismic, on the owner's request |
 
 ## Decision–evidence map
 
@@ -359,6 +364,7 @@ same commit as the work it describes.
 | [R-005](docs/decisions/R-005-crossover-amendment-non-flat-reference.md) crossover amendment 2: non-flat gathers, reference slowness | Research | Owner decision; [results of amendment 2](docs/experiments/crossover/README.md#results-of-amendment-2), run [`20261219-131728-amendment2`](docs/experiments/crossover/evidence/20261219-131728-amendment2/) | 2026-12-19 |
 | [R-006](docs/decisions/R-006-vertical-slowness-model-c3b.md) The vertical-slowness model is C3b (Q-001) | Research | The three promoted `crossover` runs ([report](docs/experiments/crossover/README.md)) | 2026-12-19 |
 | [R-007](docs/decisions/R-007-reference-instant-minimum-phase.md) Picks are scored against the kinematic time, on minimum-phase gathers (Q-004) | Research | Owner decision; the lags measured in forward-modelling-seismic's D-016 and Q-009 | 2026-12-19 |
+| [R-008](docs/decisions/R-008-dataset-splits.md) Every gather on hand is for development; one model, one split | Research | Owner decision ([dataset_check design](docs/experiments/dataset_check/README.md)) | 2026-12-19 |
 
 ## Status history
 
@@ -373,3 +379,4 @@ same commit as the work it describes.
 | 2026-12-19 | M3 | Not started → In progress | Q-001 options and the `crossover` design (this update) |
 | 2026-12-19 | M3 | In progress → In progress: criteria met, awaiting review | [R-006](docs/decisions/R-006-vertical-slowness-model-c3b.md); run `20261219-131728-amendment2` (commit `d2aa293`) |
 | 2026-12-19 | M3 | In progress → Completed: approved by the owner in chat ("Approve M3") | [R-006](docs/decisions/R-006-vertical-slowness-model-c3b.md); [crossover report](docs/experiments/crossover/README.md#results-of-amendment-2) |
+| 2026-12-19 | M4 | Not started → In progress | The [`dataset_check` design](docs/experiments/dataset_check/README.md) (this update) |

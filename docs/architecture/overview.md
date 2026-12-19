@@ -12,7 +12,7 @@ milestone.
 |---|---|---|
 | Input and geometry | `io/segy_reader.py` | Read SEG-Y shot gathers with ObsPy: samples, sample interval, first-sample time, IDs, coordinates, elevations, dead-trace codes |
 | | `io/geometry.py` | Profile coordinate, receiver ordering, split-spread branches, signed Δu and Δz, validity mask |
-| | `io/picks.py` | Read reference first-break files, with their optional slowness and path columns; write picks in the V5 §15 format |
+| | `io/picks.py` | Read reference first-break files, with their optional slowness and path columns, and join them to a gather's traces; write picks in the V5 §15 format |
 | Preprocessing | `preprocessing/filtering.py`, `trace_qc.py`, `envelope.py` | Band-pass filtering, trace quality control, envelopes |
 | Waveform evidence | `likelihood/single_trace.py` | Single-trace onset likelihood (V5 §5) |
 | | `likelihood/onset_persistence.py` | Normalized evidence, persistence, late-pick penalty (V5 §6) |
@@ -26,7 +26,7 @@ milestone.
 | | `evaluation/vertical_slowness_comparison.py` | The $\hat p_z$ models against closed-form and reference increments (M3, [crossover](../experiments/crossover/README.md)) |
 | | `evaluation/accuracy.py`, `coverage.py`, `shingling.py`, `topography.py`, `sensitivity.py`, `runtime.py` | V5 §14 metrics against reference times |
 | | `benchmarks/sta_lta.py`, `aic.py`, `slant_stack.py` | Baseline pickers (V5 §12); `unet/` later (R-003) |
-| Orchestration | `experiment.py`, `plotting.py` | Config loading, run folders, manifests, figures |
+| Orchestration | `experiment.py`, `plotting.py` | Config loading, the dataset catalogue, run folders, manifests, figures |
 
 Experiment scripts in `experiments/<name>/run.py` read a YAML config. They call package
 functions, write a run folder under `results/`, and contain no scientific logic of their own.
@@ -82,4 +82,5 @@ SEG-Y file ──► io.segy_reader ──► ShotGather
 | `SpreadGeometry` | Profile line (origin, direction); receiver and source profile coordinates and crossline distances; source elevation; the `left` and `right` branches; `at_source`, receivers at zero offset (Q-006) |
 | `Branch` | Trace indices of one side of the spread in outward order, with `u`, `z` and `valid` per receiver, and `du`, `dz` per adjacent pair (length n − 1) |
 | `Picks` (planned, M8) | `pick_time_s[n]` (NaN means NULL) and `validity[n]`, written as the V5 §15 table ([conventions.md](conventions.md)) |
-| Reference times (planned, M4) | `reference_time_s[n]` (NaN where no reference exists), joined to traces by `shot_id` and `receiver_id` |
+| `ReferenceJoin` (M4) | A reference file joined to a gather's traces by `shot_id` and `receiver_id`: `time_s[n]` (NaN where no reference exists), `has_row[n]`, and the IDs of each mismatch (`join_reference` in `io/picks.py`) |
+| `Catalog` (M4) | `data/catalog.yaml`: per gather its files and their SHA-256 hashes, model, split, scenario, degradations and wavelet (`sepick.experiment`; [dataset_check](../experiments/dataset_check/README.md)) |

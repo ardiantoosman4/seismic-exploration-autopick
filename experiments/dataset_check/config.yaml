@@ -1,0 +1,3 @@
+# dataset_check: design approved 2026-12-19 (docs/experiments/dataset_check/README.md).
+label: baseline
+catalog: data/catalog.yaml

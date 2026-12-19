@@ -10,18 +10,22 @@ slowness and path columns*), as forward-modelling-seismic's format version 2 wri
 elevation, positive up), returned in s/m; and ``path``, the kind of first arrival. Other columns
 are ignored, so version 1 and version 2 files are read the same way.
 
-Brought forward from M4 for the geometry check of M1; M4 adds the checks against a gather and
-writing picks in the V5 §15 format.
+Brought forward from M4 for the geometry check of M1. M4 adds ``join_reference``, which matches the
+rows to a gather's traces and reports the mismatches (docs/experiments/dataset_check/README.md).
+Writing picks in the V5 §15 format comes with M8.
 """
 
 from __future__ import annotations
 
 import csv
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
 from numpy.typing import NDArray
+
+from sepick.io.segy_reader import ShotGather
 
 REQUIRED_COLUMNS = ("shot_id", "receiver_id", "first_break_ms")
 DTDX_COLUMN = "px_ms_per_m"
@@ -31,6 +35,9 @@ PATH_COLUMN = "path"
 
 class ReferenceFileError(ValueError):
     """A reference first-break file does not follow the format of data/README.md."""
+
+
+FORMAT_VERSION = re.compile(r"\bformat (\d+)\b")
 
 
 @dataclass(frozen=True)
@@ -49,6 +56,12 @@ class ReferenceTimes:
     """∂T/∂z per row (s/m), z the elevation; NaN where empty; None without the column."""
     path: tuple[str, ...] | None = None
     """Kind of first arrival per row ('' where empty); None when the file has no such column."""
+
+    @property
+    def format_version(self) -> int | None:
+        """The version named in the first comment line ("... format 2 ..."), if any."""
+        match = FORMAT_VERSION.search(self.comments[0]) if self.comments else None
+        return int(match.group(1)) if match else None
 
     @property
     def has_slowness(self) -> bool:
@@ -153,4 +166,65 @@ def read_reference_times(path: Path) -> ReferenceTimes:
         dtdx_s_per_m=np.array(dtdx, dtype=np.float64) if has_dtdx else None,
         dtdz_s_per_m=np.array(dtdz, dtype=np.float64) if has_dtdz else None,
         path=tuple(kinds) if has_path else None,
+    )
+
+
+@dataclass(frozen=True)
+class ReferenceJoin:
+    """Reference rows matched to the traces of one gather, with the mismatches found.
+
+    Every per-trace array is in the gather's file order. A mismatch is listed by IDs: receiver
+    IDs for traces, (shot_id, receiver_id) for rows.
+    """
+
+    time_s: NDArray[np.float64]
+    """Reference time per trace (s after the source origin time); NaN without a row or a value."""
+    has_row: NDArray[np.bool_]
+    """True where the trace has a reference row."""
+    rows_without_trace: tuple[tuple[int, int], ...]
+    """Rows for traces that are not in the gather. The format forbids them (data/README.md)."""
+    traces_without_row: tuple[int, ...]
+    """Traces with no reference row."""
+    live_traces_without_time: tuple[int, ...]
+    """Traces not marked dead whose row has an empty time."""
+    dead_traces_with_time: tuple[int, ...]
+    """Traces marked dead (trace identification code 2) whose row has a time."""
+
+    @property
+    def follows_the_format(self) -> bool:
+        """No row refers to a trace outside the gather; the other mismatches are allowed."""
+        return not self.rows_without_trace
+
+
+def join_reference(gather: ShotGather, reference: ReferenceTimes) -> ReferenceJoin:
+    """Match reference rows to the gather's traces by (``shot_id``, ``receiver_id``).
+
+    Never raises on a mismatch: it reports it, and the caller decides what is an error.
+    """
+    trace_of = {int(r): i for i, r in enumerate(gather.receiver_id)}
+    time_s = np.full(gather.n_traces, np.nan)
+    has_row = np.zeros(gather.n_traces, dtype=bool)
+    rows_without_trace = []
+    for shot, receiver, time in zip(
+        reference.shot_id, reference.receiver_id, reference.time_s, strict=True
+    ):
+        trace = trace_of.get(int(receiver)) if int(shot) == gather.shot_id else None
+        if trace is None:
+            rows_without_trace.append((int(shot), int(receiver)))
+            continue
+        has_row[trace] = True
+        time_s[trace] = time
+    has_time = ~np.isnan(time_s)
+    ids = gather.receiver_id
+
+    def listed(mask: NDArray[np.bool_]) -> tuple[int, ...]:
+        return tuple(int(r) for r in ids[mask])
+
+    return ReferenceJoin(
+        time_s=time_s,
+        has_row=has_row,
+        rows_without_trace=tuple(rows_without_trace),
+        traces_without_row=listed(~has_row),
+        live_traces_without_time=listed(has_row & ~has_time & gather.valid),
+        dead_traces_with_time=listed(has_time & ~gather.valid),
     )

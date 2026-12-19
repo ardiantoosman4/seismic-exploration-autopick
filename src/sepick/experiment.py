@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Any, Literal, TypeVar
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 import sepick
 
@@ -140,6 +140,83 @@ class CrossoverConfig(AnalyticScenariosConfig):
     provided_gathers: list[ReferenceGatherConfig] = Field(
         min_length=1, description="Provided gathers; a list from amendment 2 (R-005)"
     )
+
+
+# --- dataset catalogue (M4; docs/experiments/dataset_check/README.md) ---------------------------
+
+SHA256_PATTERN = r"^[0-9a-f]{64}$"
+NAME_PATTERN = r"^[A-Za-z0-9_-]+$"
+Split = Literal["development", "validation", "test"]
+
+
+class CatalogGather(StrictModel):
+    """One SEG-Y file of ``data/catalog.yaml``, with its reference file and labels."""
+
+    id: str = Field(pattern=NAME_PATTERN, description="The SEG-Y file's stem; unique")
+    model: str = Field(pattern=NAME_PATTERN, description="Gathers of one model share a split")
+    origin: Literal["synthetic", "real"]
+    segy: str = Field(description="Path relative to the repository root, with '/'")
+    segy_sha256: str = Field(pattern=SHA256_PATTERN)
+    reference: str | None = Field(default=None, description="Reference file, same rule; or null")
+    reference_sha256: str | None = Field(default=None, pattern=SHA256_PATTERN)
+    split: Split = Field(description="V5 §11.4; R-008")
+    scenario: Literal["flat", "slope", "undulating", "ridge_valley"] = Field(
+        description="V5 §13.2 surface scenario"
+    )
+    degradations: list[Literal["noise", "dead_receivers", "muted_traces"]] = Field(
+        default_factory=list
+    )
+    wavelet: Literal["minimum_phase", "zero_phase", "unknown"] = Field(
+        description="Source wavelet; it decides the primary reference column (R-007)"
+    )
+    provenance: str = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _consistent(self) -> CatalogGather:
+        stem = self.segy.rsplit("/", 1)[-1].rsplit(".", 1)[0]
+        if self.id != stem:
+            raise ValueError(f"id {self.id!r} must be the SEG-Y file's stem, {stem!r}.")
+        if (self.reference is None) != (self.reference_sha256 is None):
+            raise ValueError(
+                f"{self.id}: give reference and reference_sha256 together, or neither."
+            )
+        if len(set(self.degradations)) != len(self.degradations):
+            raise ValueError(f"{self.id}: a degradation is listed twice.")
+        return self
+
+    @property
+    def primary_reference_column(self) -> str | None:
+        """``first_break_ms`` on minimum-phase gathers; None (both columns, neither primary)
+        otherwise (R-007)."""
+        return "first_break_ms" if self.wavelet == "minimum_phase" else None
+
+
+class Catalog(StrictModel):
+    """``data/catalog.yaml``: every provided gather (STATUS.md, M4)."""
+
+    version: Literal[1]
+    gathers: list[CatalogGather] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _consistent(self) -> Catalog:
+        ids = [g.id for g in self.gathers]
+        repeated = sorted({i for i in ids if ids.count(i) > 1})
+        if repeated:
+            raise ValueError(f"Gather id(s) {repeated} appear more than once.")
+        splits: dict[str, set[str]] = {}
+        for g in self.gathers:
+            splits.setdefault(g.model, set()).add(g.split)
+        mixed = {m: sorted(s) for m, s in splits.items() if len(s) > 1}
+        if mixed:
+            raise ValueError(
+                f"The gathers of one model must share a split (R-008); these do not: {mixed}."
+            )
+        return self
+
+
+class DatasetCheckConfig(StrictModel):
+    label: str = Field(pattern=NAME_PATTERN)
+    catalog: str = Field(description="Catalogue file, relative to the repository root")
 
 
 # --- config files -------------------------------------------------------------------------------

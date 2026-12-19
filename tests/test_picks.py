@@ -6,8 +6,10 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from segy_factory import write_gather
 
-from sepick.io.picks import ReferenceFileError, read_reference_times
+from sepick.io.picks import ReferenceFileError, join_reference, read_reference_times
+from sepick.io.segy_reader import read_shot_gather
 
 
 def write(tmp_path: Path, text: str) -> Path:
@@ -84,3 +86,52 @@ def test_malformed_files_are_refused(tmp_path: Path, text: str, match: str) -> N
 def test_missing_file(tmp_path: Path) -> None:
     with pytest.raises(FileNotFoundError, match="firstbreaks.csv"):
         read_reference_times(tmp_path / "absent.firstbreaks.csv")
+
+
+def test_join_reports_every_kind_of_mismatch(tmp_path: Path) -> None:
+    """dataset_check design, Method step 2: each mismatch is listed by IDs, none raises."""
+    segy = tmp_path / "shot.sgy"
+    write_gather(
+        segy,
+        receiver_x=[0.0, 10.0, 20.0, 30.0, 40.0],
+        receiver_id=[11, 12, 13, 14, 15],
+        dead=[3, 4],
+    )
+    gather = read_shot_gather(segy)
+    reference = read_reference_times(
+        write(
+            tmp_path,
+            "# reference first-break file, format 2 (generator)\n"
+            "shot_id,receiver_id,first_break_ms\n"
+            "1,11,100.0\n"  # live, with time
+            "1,12,\n"  # live, empty time
+            "1,14,104.0\n"  # dead, with time
+            "1,15,\n"  # dead, empty time: fine
+            "1,99,9.0\n"  # no such trace
+            "2,11,9.0\n",  # another shot
+        )
+    )
+    joined = join_reference(gather, reference)
+
+    assert reference.format_version == 2
+    np.testing.assert_allclose(joined.time_s[[0, 3]], [0.100, 0.104])
+    assert np.isnan(joined.time_s[[1, 2, 4]]).all()
+    np.testing.assert_array_equal(joined.has_row, [True, True, False, True, True])
+    assert joined.rows_without_trace == ((1, 99), (2, 11))
+    assert joined.traces_without_row == (13,)
+    assert joined.live_traces_without_time == (12,)
+    assert joined.dead_traces_with_time == (14,)
+    assert not joined.follows_the_format
+
+
+def test_join_of_a_complete_reference(tmp_path: Path) -> None:
+    segy = tmp_path / "shot.sgy"
+    write_gather(segy, receiver_x=[0.0, 10.0], receiver_id=[1, 2])
+    reference = read_reference_times(
+        write(tmp_path, "shot_id,receiver_id,first_break_ms\n1,2,20.0\n1,1,10.0\n")
+    )
+    joined = join_reference(read_shot_gather(segy), reference)
+
+    np.testing.assert_allclose(joined.time_s, [0.010, 0.020])  # file order of the gather
+    assert joined.follows_the_format and reference.format_version is None
+    assert not (joined.traces_without_row or joined.live_traces_without_time)

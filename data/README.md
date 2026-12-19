@@ -3,7 +3,7 @@
 The input data for sepick lives here. Git tracks only three kinds of file in this folder:
 - this README;
 - the `.gitkeep` files;
-- from Milestone 4, the metadata-only `data/catalog.yaml`.
+- the metadata-only `data/catalog.yaml`.
 
 SEG-Y files, reference times and processed products stay on your machine
 ([S-003](../docs/decisions/S-003-data-figure-evidence-policy.md)).
@@ -28,8 +28,37 @@ data/synthetic/flat_two_layer/
 
 A reference file has the same name as its SEG-Y file, with `.firstbreaks.csv` in place of `.sgy`.
 
-From Milestone 4, `data/catalog.yaml` registers every gather; its contents are defined under M4 in
-[STATUS.md](../STATUS.md#m4-dataset-preparation).
+### The catalogue
+
+`data/catalog.yaml` registers every gather, and git tracks it. For each SEG-Y file it records:
+- the paths of the SEG-Y file and its reference file, with the SHA-256 hash of each;
+- the gather's model, split, surface scenario, degradations, wavelet and provenance.
+
+The fields are defined in the
+[dataset_check design](../docs/experiments/dataset_check/README.md#1-the-catalogue). Every gather
+on hand is in the development split, and all gathers of one model share a split
+([R-008](../docs/decisions/R-008-dataset-splits.md)).
+
+**To register a gather:**
+1. Copy its files into a dataset folder, as below.
+2. Add an entry to `data/catalog.yaml`, with the hash of each file.
+
+   macOS (Terminal):
+
+   ```bash
+   shasum -a 256 data/synthetic/<dataset>/<gather>.sgy data/synthetic/<dataset>/<gather>.firstbreaks.csv
+   ```
+
+   Windows (PowerShell; not checked yet):
+
+   ```powershell
+   Get-FileHash data\synthetic\<dataset>\<gather>.sgy, data\synthetic\<dataset>\<gather>.firstbreaks.csv -Algorithm SHA256
+   ```
+
+   PowerShell prints the hash in capitals; write it in lower case in the catalogue.
+3. Check the catalogue against the files with `uv run python experiments/dataset_check/run.py`.
+   The run fails if a hash differs, a gather cannot be read, or a reference row names a trace
+   that is not in the gather.
 
 ### Example: use a gather from forward-modelling-seismic
 
