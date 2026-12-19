@@ -182,8 +182,10 @@ an analytic formula mark when the wavefront arrives:
 - with a minimum-phase (causal) wavelet, the visible onset starts at that time;
 - with a zero-phase wavelet such as a Ricker, energy starts noticeably earlier.
 
-The evaluation accounts for this difference (Q-004 in STATUS.md), rather than tuning the picker to
-absorb it.
+The evaluation scores picks against the kinematic time, `first_break_ms`, on gathers made with a
+minimum-phase wavelet. On zero-phase gathers it reports both `first_break_ms` and
+`waveform_onset_ms`, and neither is the primary measure. The picker is not tuned to absorb the
+difference ([R-007](../docs/decisions/R-007-reference-instant-minimum-phase.md)).
 
 **Why this format.** The file is plain CSV keyed by the same IDs as the SEG-Y headers. These are
 the same key columns sepick uses for its picks (V5 §15), so picks and references join row by row,

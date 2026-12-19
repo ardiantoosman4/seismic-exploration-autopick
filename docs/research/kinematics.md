@@ -13,8 +13,8 @@ Symbols and signs follow [notation.md](notation.md).
 **Status of this document:**
 - §1–§3 are definitions.
 - §4 describes physical expectations that M1 and M3 must test; they are not results.
-- §5 sets out the options for decision Q-001 in [STATUS.md](../../STATUS.md); M3 compares
-  them.
+- §5 sets out the options for decision Q-001; M3 compared them, and
+  [R-006](../decisions/R-006-vertical-slowness-model-c3b.md) selects C3b.
 
 ## 1. Three moveout formulations (Milestone 1)
 
@@ -106,7 +106,8 @@ assumptions behind §2. The data-based part of Milestone 3 exists for that reaso
 
 V5 §11.2 selects $\hat p_z$ "through eikonal validation", which R-002 rules out here. The options
 below derive $\hat p_z$ from each gather's own kinematics. M3 compares them in the `crossover`
-experiment, and the owner decides Q-001 from its results.
+experiment. From its results the owner decided Q-001: C3b
+([R-006](../decisions/R-006-vertical-slowness-model-c3b.md)).
 
 ### 5.1 What M1 showed
 

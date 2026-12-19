@@ -20,6 +20,8 @@ decided here.
 | [R-003](R-003-unet-benchmark-deferred.md) | U-Net benchmark implemented later | Research | Accepted | 2026-12-19 |
 | [R-004](R-004-crossover-amendment-c3b.md) | crossover amendment: candidate C3b, and robustness judged on direct pairs | Research | Accepted | 2026-12-19 |
 | [R-005](R-005-crossover-amendment-non-flat-reference.md) | crossover amendment: non-flat provided gathers, scored with the reference slowness | Research | Accepted | 2026-12-19 |
+| [R-006](R-006-vertical-slowness-model-c3b.md) | The vertical-slowness model is C3b (Q-001) | Research | Accepted | 2026-12-19 |
+| [R-007](R-007-reference-instant-minimum-phase.md) | Picks are scored against the kinematic arrival time, on minimum-phase gathers (Q-004) | Research | Accepted | 2026-12-19 |
 | [S-001](S-001-environment.md) | Environment: Python 3.11 with uv, on macOS and Windows | Software | Accepted | 2026-12-19 |
 | [S-002](S-002-architecture.md) | Package architecture and import rules | Software | Accepted | 2026-12-19 |
 | [S-003](S-003-data-figure-evidence-policy.md) | Data, figure and evidence policy | Software | Accepted | 2026-12-19 |

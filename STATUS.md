@@ -1,7 +1,7 @@
 # Project Status
 
-**Updated:** 2026-12-19 · **Active milestone:** M3, Vertical-slowness model selection (next
-task: the R- decision that selects C3b, R-006, for the owner to approve)
+**Updated:** 2026-12-19 · **Active milestone:** M4, Dataset preparation (next task: its design,
+for the owner's approval)
 
 This is the only file that records milestone progress and what has been validated. The
 milestones and phases follow Research Plan V5 §17, as changed by [R-002](docs/decisions/R-002-no-eikonal-no-synthetic-generation.md) (no eikonal
@@ -48,8 +48,10 @@ same commit as the work it describes.
   - project scaffold (layout, uv environment, documentation, decision records, import-rule
     tests). This is not a milestone;
   - M1, Geometry validation: completed, approved by the owner on 2026-12-19
-    ([report](docs/experiments/geometry_validation/README.md#results)).
-- **Now:** M3. The first `crossover` run ([report](docs/experiments/crossover/README.md#results)) selected no model. The owner
+    ([report](docs/experiments/geometry_validation/README.md#results));
+  - M3, Vertical-slowness model selection: completed, approved by the owner on 2026-12-19
+    ([R-006](docs/decisions/R-006-vertical-slowness-model-c3b.md): C3b).
+- **M3 in brief:** the first `crossover` run ([report](docs/experiments/crossover/README.md#results)) selected no model. The owner
   then decided [amendment 1](docs/experiments/crossover/README.md#amendment-1-candidate-c3b-and-robustness-on-direct-pairs) ([R-004](docs/decisions/R-004-crossover-amendment-c3b.md)): candidate C3b, which averages C2b's
   $\hat p_z$ over each pair (V5 §4.4, Model C3), and robustness judged on direct pairs. Its
   promoted run `20261219-114858-amendment1` ([results](docs/experiments/crossover/README.md#results-of-amendment-1)) selects C3b under the amended
@@ -58,8 +60,14 @@ same commit as the work it describes.
   A first run skipped the gather's all-direct right branch, so the owner decided
   [deviation 1](docs/experiments/crossover/README.md#deviation-1-from-amendment-2): such a branch is scored with $\hat v_1$ alone. Its promoted run
   `20261219-131728-amendment2` ([results](docs/experiments/crossover/README.md#results-of-amendment-2)) shows C3b fitting every direct and refracted
-  regime of both branches.
-- **Next:** the R- decision that selects the model (Q-001, R-006), for the owner to approve.
+  regime of both branches. The owner accepted
+  [R-006](docs/decisions/R-006-vertical-slowness-model-c3b.md): the vertical-slowness model is C3b.
+- **Decided for accuracy scoring** ([R-007](docs/decisions/R-007-reference-instant-minimum-phase.md), Q-004): picks are scored against the
+  kinematic `first_break_ms`, on gathers made with a minimum-phase wavelet. A minimum-phase
+  version of `topo_dip_undulating` is requested from forward-modelling-seismic.
+- **Now:** M4, Dataset preparation. Its design comes first, for the owner's approval.
+- **Next:** M5, Single-trace onset detection, the first picker, scored against the reference
+  files.
 - **Data on hand (local, not committed):**
   - `data/synthetic/flat_two_layer_minimum_phase/`, a flat forward-modelling gather with
     closed-form reference first breaks;
@@ -74,7 +82,7 @@ same commit as the work it describes.
 |---|---|---|---|---|---|
 | M1 | 1 Establish the physics | Geometry validation | Completed | [Report](docs/experiments/geometry_validation/README.md#results); tests (M1 block) | 2026-12-19 |
 | M2 | 1 Establish the physics | Eikonal simulation | Dropped ([R-002](docs/decisions/R-002-no-eikonal-no-synthetic-generation.md)) | — | 2026-12-19 |
-| M3 | 1 Establish the physics | Vertical-slowness model selection (C1/C2/C3) | In progress | M1 report; [crossover report](docs/experiments/crossover/README.md#results) | 2026-12-19 |
+| M3 | 1 Establish the physics | Vertical-slowness model selection (C1/C2/C3) | Completed | [crossover report](docs/experiments/crossover/README.md#results); [R-006](docs/decisions/R-006-vertical-slowness-model-c3b.md) | 2026-12-19 |
 | M4 | 2 Develop the picker | Dataset preparation | Not started | — | 2026-12-19 |
 | M5 | 2 Develop the picker | Single-trace onset detection | Not started | — | 2026-12-19 |
 | M6 | 2 Develop the picker | First-arrival preference | Not started | — | 2026-12-19 |
@@ -141,7 +149,7 @@ same commit as the work it describes.
 
 ### M3: Vertical-slowness model selection (C1/C2/C3)
 
-- **Status:** In progress.
+- **Status:** Completed. The owner approved it in chat on 2026-12-19.
 - **Objective:** find the simplest vertical-slowness model that predicts first-arrival increments
   across direct and refracted arrivals. Start with C1, then C2; use C3 only if both fail. This
   replaces V5's eikonal gradient analysis (R-002).
@@ -149,7 +157,9 @@ same commit as the work it describes.
   part); a research decision record that selects the model. The experiment's comparison is in
   `evaluation/vertical_slowness_comparison.py`.
 - **Acceptance criteria:**
-  - [ ] The way $\hat p_z$ is obtained without an eikonal solver is decided and recorded (Q-001).
+  - [x] The way $\hat p_z$ is obtained without an eikonal solver is decided and recorded (Q-001).
+    Evidence: [R-006](docs/decisions/R-006-vertical-slowness-model-c3b.md), accepted by the owner on 2026-12-19: C3b, with its
+    parameters estimated from the branch's $p_x$.
   - [x] Analytic cases: the M1 comparison reports C1 and C2 residuals per regime, with the
     crossover marked. Evidence: [geometry_validation results](docs/experiments/geometry_validation/README.md#results), run
     `20261219-111619-baseline` (commit `e8265f0`). There, C1 is the best constant and C2 uses the
@@ -168,7 +178,9 @@ same commit as the work it describes.
     C3 candidate C3b and judged robustness on direct pairs ([R-004](docs/decisions/R-004-crossover-amendment-c3b.md)). The
     amended rule selects C3b ([results of amendment 1](docs/experiments/crossover/README.md#results-of-amendment-1), run
     [`20261219-114858-amendment1`](docs/experiments/crossover/evidence/20261219-114858-amendment1/), commit `f026da1`).
-  - [ ] The selected model is recorded as an R- decision, with links to the evidence.
+  - [x] The selected model is recorded as an R- decision, with links to the evidence. Evidence:
+    [R-006](docs/decisions/R-006-vertical-slowness-model-c3b.md), which links the three promoted `crossover` runs and the
+    [geometry_validation results](docs/experiments/geometry_validation/README.md#which-formulation-fits).
 - **Experiments and docs:** [crossover](docs/experiments/crossover/README.md) (design approved 2026-12-19; reported;
   [amendment 1](docs/experiments/crossover/README.md#amendment-1-candidate-c3b-and-robustness-on-direct-pairs) decided 2026-12-19, reported;
   [amendment 2](docs/experiments/crossover/README.md#amendment-2-non-flat-provided-gathers) decided 2026-12-19, with [deviation 1](docs/experiments/crossover/README.md#deviation-1-from-amendment-2), reported);
@@ -330,10 +342,8 @@ same commit as the work it describes.
 
 | ID | Question | Blocks | Resolved by |
 |---|---|---|---|
-| Q-001 | How to obtain $\hat p_z$ without an eikonal solver. [kinematics.md §5](docs/research/kinematics.md#5-obtaining-the-vertical-slowness-without-an-eikonal-solver-options-for-q-001) sets out the options (C1, C2a, C2b; C3e held back), each estimated from the gather's own apparent slownesses; the `crossover` experiment compares them. Its [results](docs/experiments/crossover/README.md#conclusions-and-decisions): no candidate meets the decision rule; C2b misses only on surface C2. The owner chose $\hat p_z$ as the mean over the pair, candidate C3b ([R-004](docs/decisions/R-004-crossover-amendment-c3b.md)); the amended run selects C3b ([results](docs/experiments/crossover/README.md#results-of-amendment-1)). | M3 | The owner, by approving the selecting R- decision |
-| Q-002 | Reference first-break files for the provided gathers ([format](data/README.md#reference-first-break-times)). Flat synthetic models: forward-modelling-seismic writes `<gather>.firstbreaks.csv` with closed-form first arrivals (its D-016, provisional, 2026-12-19). Non-flat models: its Phase 11 travel-time solver writes the file (commit `631c8d4`, 2026-12-19); slowness and path columns (`px_ms_per_m`, `pelev_ms_per_m`, `path`) requested for M3 as its format version 2, proposed there and not yet written ([R-005](docs/decisions/R-005-crossover-amendment-non-flat-reference.md)); sepick's reader already takes them. Real gathers: no source yet. | Accuracy metrics in M3 and M5–M11 on non-flat and real gathers | forward-modelling-seismic (slowness columns); the owner (real) |
+| Q-002 | Reference first-break files for the provided gathers ([format](data/README.md#reference-first-break-times)). Synthetic gathers: forward-modelling-seismic writes `<gather>.firstbreaks.csv`, with closed-form times on flat models (its D-016) and its Phase 11 travel-time solver on non-flat ones, now with the slowness and path columns of its format 2 (commit `800814c`). A minimum-phase version of `topo_dip_undulating` is requested ([R-007](docs/decisions/R-007-reference-instant-minimum-phase.md)). Real gathers: no source yet. | Accuracy metrics in M5–M11 on non-flat and real gathers | forward-modelling-seismic (the minimum-phase gather); the owner (real) |
 | Q-003 | SEG-Y files with several shots: group traces by field record number | Real data (M11) | The owner, once the real-data format is known |
-| Q-004 | Which instant a reference time marks (the wavefront travel time, or the visible onset of the wavelet), and how the evaluation accounts for it. The forward-modelling files carry both: `first_break_ms` (kinematic) and `waveform_onset_ms`, whose measured lag is in that project's D-016. | Accuracy comparisons | The owner, with M4 |
 | Q-005 | How the V5 §9.4 gap-dependent tolerances apply under Option A, where every transition links adjacent receivers | M8 | M8 design |
 | Q-006 | Which branch a receiver at zero horizontal offset from the shot belongs to. For now it belongs to neither (`io/geometry.py`, `at_source`). The provided flat gather has one (receiver 21). Proposal: it starts both branches as their first receiver, and M8 decides how its two picks are merged. | M8 | M8 design |
 
@@ -345,6 +355,10 @@ same commit as the work it describes.
 | [R-002](docs/decisions/R-002-no-eikonal-no-synthetic-generation.md) No eikonal, no synthetic generation | Research | Owner decision | 2026-12-19 |
 | [R-003](docs/decisions/R-003-unet-benchmark-deferred.md) U-Net later | Research | Owner decision | 2026-12-19 |
 | [S-001](docs/decisions/S-001-environment.md) to [S-005](docs/decisions/S-005-git-workflow.md) | Software | Owner decisions and approval of the project plan (each record's Evidence section) | 2026-12-19 |
+| [R-004](docs/decisions/R-004-crossover-amendment-c3b.md) crossover amendment 1: candidate C3b, robustness on direct pairs | Research | Owner decision; [results of amendment 1](docs/experiments/crossover/README.md#results-of-amendment-1), run [`20261219-114858-amendment1`](docs/experiments/crossover/evidence/20261219-114858-amendment1/) | 2026-12-19 |
+| [R-005](docs/decisions/R-005-crossover-amendment-non-flat-reference.md) crossover amendment 2: non-flat gathers, reference slowness | Research | Owner decision; [results of amendment 2](docs/experiments/crossover/README.md#results-of-amendment-2), run [`20261219-131728-amendment2`](docs/experiments/crossover/evidence/20261219-131728-amendment2/) | 2026-12-19 |
+| [R-006](docs/decisions/R-006-vertical-slowness-model-c3b.md) The vertical-slowness model is C3b (Q-001) | Research | The three promoted `crossover` runs ([report](docs/experiments/crossover/README.md)) | 2026-12-19 |
+| [R-007](docs/decisions/R-007-reference-instant-minimum-phase.md) Picks are scored against the kinematic time, on minimum-phase gathers (Q-004) | Research | Owner decision; the lags measured in forward-modelling-seismic's D-016 and Q-009 | 2026-12-19 |
 
 ## Status history
 
@@ -357,3 +371,5 @@ same commit as the work it describes.
 | 2026-12-19 | M1 | In progress → In progress: criteria met, awaiting review | [Report](docs/experiments/geometry_validation/README.md#results), run `20261219-111619-baseline` |
 | 2026-12-19 | M1 | In progress → Completed: approved by the owner in chat ("Approve M1") | [Report](docs/experiments/geometry_validation/README.md#results), commit `295ca26` |
 | 2026-12-19 | M3 | Not started → In progress | Q-001 options and the `crossover` design (this update) |
+| 2026-12-19 | M3 | In progress → In progress: criteria met, awaiting review | [R-006](docs/decisions/R-006-vertical-slowness-model-c3b.md); run `20261219-131728-amendment2` (commit `d2aa293`) |
+| 2026-12-19 | M3 | In progress → Completed: approved by the owner in chat ("Approve M3") | [R-006](docs/decisions/R-006-vertical-slowness-model-c3b.md); [crossover report](docs/experiments/crossover/README.md#results-of-amendment-2) |
