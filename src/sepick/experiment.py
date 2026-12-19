@@ -169,6 +169,9 @@ class CatalogGather(StrictModel):
     wavelet: Literal["minimum_phase", "zero_phase", "unknown"] = Field(
         description="Source wavelet; it decides the primary reference column (R-007)"
     )
+    snr_db: float | None = Field(
+        default=None, description="Nominal SNR of added noise (dB); only with 'noise' (M5)"
+    )
     provenance: str = Field(min_length=1)
 
     @model_validator(mode="after")
@@ -182,6 +185,11 @@ class CatalogGather(StrictModel):
             )
         if len(set(self.degradations)) != len(self.degradations):
             raise ValueError(f"{self.id}: a degradation is listed twice.")
+        if ("noise" in self.degradations) != (self.snr_db is not None):
+            raise ValueError(
+                f"{self.id}: give snr_db exactly when degradations lists noise "
+                "(single_trace_onset design, choice 5)."
+            )
         return self
 
     @property
@@ -217,6 +225,65 @@ class Catalog(StrictModel):
 class DatasetCheckConfig(StrictModel):
     label: str = Field(pattern=NAME_PATTERN)
     catalog: str = Field(description="Catalogue file, relative to the repository root")
+
+
+# --- picker parameters, configs/baseline.yaml (conventions.md, Configuration) -------------------
+
+
+class TraceQCConfig(StrictModel):
+    flat_relative_std: float = Field(ge=0, description="Flat: std <= this x the gather's median")
+
+
+class BandpassConfig(StrictModel):
+    low_hz: float = Field(gt=0)
+    high_hz: float = Field(gt=0)
+    order: int = Field(ge=1, description="SciPy butter order N; the band-pass has 2N poles")
+
+
+class PreprocessingConfig(StrictModel):
+    bandpass: BandpassConfig | None = Field(default=None, description="Causal; null = no filter")
+
+
+class LikelihoodConfig(StrictModel):
+    min_segment_ms: float = Field(gt=0, description="Shortest noise or signal segment (ms)")
+    variance_floor_relative: float = Field(gt=0, description="Floor, as a share of sigma0^2")
+
+
+class PickerConfig(StrictModel):
+    """The picker's parameters (M5 onwards); frozen at M9."""
+
+    trace_qc: TraceQCConfig
+    preprocessing: PreprocessingConfig
+    likelihood: LikelihoodConfig
+
+
+# --- single_trace_onset (docs/experiments/single_trace_onset/README.md) -------------------------
+
+
+class OnsetGatherConfig(StrictModel):
+    id: str = Field(pattern=NAME_PATTERN, description="Catalogue ID")
+    known_dead_receivers: list[int] = Field(
+        default_factory=list,
+        description="Receiver IDs known to be dead; QC must flag exactly these",
+    )
+
+
+class SingleTraceOnsetConfig(StrictModel):
+    label: str = Field(pattern=NAME_PATTERN)
+    catalog: str = Field(description="Catalogue file, relative to the repository root")
+    picker: str = Field(description="Picker config, relative to the repository root")
+    tolerance_ms: float = Field(gt=0, description="V5 §14.1 'predefined time tolerance' (ms)")
+    offset_band_m: float = Field(gt=0, description="Width of the offset bands (m)")
+    bandpass_variant: BandpassConfig = Field(description="The variant computed beside the picker")
+    group_delay_frequency_hz: float = Field(gt=0, description="Where the delay is reported (Hz)")
+    gathers: list[OnsetGatherConfig] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _unique(self) -> SingleTraceOnsetConfig:
+        ids = [g.id for g in self.gathers]
+        if len(set(ids)) != len(ids):
+            raise ValueError("A gather is listed twice.")
+        return self
 
 
 # --- config files -------------------------------------------------------------------------------
@@ -364,6 +431,18 @@ def git_state(root: Path) -> dict[str, Any]:
     return {
         "commit": commit or "unknown",
         "dirty": True if status is None else bool(status),
+    }
+
+
+def file_hash_check(root: Path, relative: str, expected: str) -> dict[str, Any]:
+    """Whether the file at a config path exists and has the catalogued SHA-256 hash."""
+    path = repository_path(root, relative)
+    found = sha256(path) if path.is_file() else None
+    return {
+        "path": relative,
+        "exists": found is not None,
+        "sha256": found,
+        "sha256_matches": found == expected,
     }
 
 

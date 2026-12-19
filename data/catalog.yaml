@@ -48,5 +48,167 @@ gathers:
     provenance: >-
       forward-modelling-seismic, examples/topo_dip_undulating_minimum_phase.yaml (minimum phase,
       12 Hz; otherwise the model of topo_dip_undulating), run
-      topo_dip_undulating_minimum_phase-20261219-132758; SEG-Y exported 2026-12-19; reference
-      file format 2, from its Phase 11 travel-time solver, written by its commit 800814c.
+      topo_dip_undulating_minimum_phase-20261219-132758, example committed there as b2a498e; SEG-Y
+      exported 2026-12-19; reference file format 2, from its Phase 11 travel-time solver, written
+      by its commit 800814c.
+
+  # Processed copies for M5 (single_trace_onset design, choice 4), made by forward-modelling-seismic's
+  # export from the clean runs. Each takes the clean gather's reference file, renamed.
+
+  - id: flat_two_layer_minimum_phase_snr20
+    model: flat_two_layer
+    origin: synthetic
+    segy: data/synthetic/flat_two_layer_minimum_phase/flat_two_layer_minimum_phase_snr20.sgy
+    segy_sha256: 8e98469395c8aa95b93a383c06b5deaa91c201ce325637214f1b622640625631
+    reference: data/synthetic/flat_two_layer_minimum_phase/flat_two_layer_minimum_phase_snr20.firstbreaks.csv
+    reference_sha256: 2ffcfcb89c3352304844ccfd10b451c7344b3e46f89820938ad4f7a1880545c2
+    split: development
+    scenario: flat
+    degradations: [noise]
+    wavelet: minimum_phase
+    snr_db: 20.0
+    provenance: >-
+      forward-modelling-seismic export of run flat_two_layer_minimum_phase-20261219-103134: Gaussian noise at 20 dB SNR (reference: gather median trace RMS), band 2-40 Hz, seed 1.
+      Reference file: the clean gather's, renamed (its comment still names the clean SEG-Y).
+
+  - id: flat_two_layer_minimum_phase_snr10
+    model: flat_two_layer
+    origin: synthetic
+    segy: data/synthetic/flat_two_layer_minimum_phase/flat_two_layer_minimum_phase_snr10.sgy
+    segy_sha256: 718eacd685222edd18721f2c01a57f7783d3556c5d13f1183dfe787171c6ce82
+    reference: data/synthetic/flat_two_layer_minimum_phase/flat_two_layer_minimum_phase_snr10.firstbreaks.csv
+    reference_sha256: 2ffcfcb89c3352304844ccfd10b451c7344b3e46f89820938ad4f7a1880545c2
+    split: development
+    scenario: flat
+    degradations: [noise]
+    wavelet: minimum_phase
+    snr_db: 10.0
+    provenance: >-
+      forward-modelling-seismic export of run flat_two_layer_minimum_phase-20261219-103134: Gaussian noise at 10 dB SNR (reference: gather median trace RMS), band 2-40 Hz, seed 1.
+      Reference file: the clean gather's, renamed (its comment still names the clean SEG-Y).
+
+  - id: flat_two_layer_minimum_phase_snr5
+    model: flat_two_layer
+    origin: synthetic
+    segy: data/synthetic/flat_two_layer_minimum_phase/flat_two_layer_minimum_phase_snr5.sgy
+    segy_sha256: 4a0dff5890f36815283ea7686da23176bad27c77699d57cd617fc95fa5e98cb5
+    reference: data/synthetic/flat_two_layer_minimum_phase/flat_two_layer_minimum_phase_snr5.firstbreaks.csv
+    reference_sha256: 2ffcfcb89c3352304844ccfd10b451c7344b3e46f89820938ad4f7a1880545c2
+    split: development
+    scenario: flat
+    degradations: [noise]
+    wavelet: minimum_phase
+    snr_db: 5.0
+    provenance: >-
+      forward-modelling-seismic export of run flat_two_layer_minimum_phase-20261219-103134: Gaussian noise at 5 dB SNR (reference: gather median trace RMS), band 2-40 Hz, seed 1.
+      Reference file: the clean gather's, renamed (its comment still names the clean SEG-Y).
+
+  - id: flat_two_layer_minimum_phase_snr0
+    model: flat_two_layer
+    origin: synthetic
+    segy: data/synthetic/flat_two_layer_minimum_phase/flat_two_layer_minimum_phase_snr0.sgy
+    segy_sha256: 2aaf65ad736963462d332877658fa5d21875507797e51fcea50c4bdc5cca2d9d
+    reference: data/synthetic/flat_two_layer_minimum_phase/flat_two_layer_minimum_phase_snr0.firstbreaks.csv
+    reference_sha256: 2ffcfcb89c3352304844ccfd10b451c7344b3e46f89820938ad4f7a1880545c2
+    split: development
+    scenario: flat
+    degradations: [noise]
+    wavelet: minimum_phase
+    snr_db: 0.0
+    provenance: >-
+      forward-modelling-seismic export of run flat_two_layer_minimum_phase-20261219-103134: Gaussian noise at 0 dB SNR (reference: gather median trace RMS), band 2-40 Hz, seed 1.
+      Reference file: the clean gather's, renamed (its comment still names the clean SEG-Y).
+
+  - id: flat_two_layer_minimum_phase_dead
+    model: flat_two_layer
+    origin: synthetic
+    segy: data/synthetic/flat_two_layer_minimum_phase/flat_two_layer_minimum_phase_dead.sgy
+    segy_sha256: 890885abd4bda6fabb0c4cae70deebf1655bae57abc6964d42d242679fe2d501
+    reference: data/synthetic/flat_two_layer_minimum_phase/flat_two_layer_minimum_phase_dead.firstbreaks.csv
+    reference_sha256: 2ffcfcb89c3352304844ccfd10b451c7344b3e46f89820938ad4f7a1880545c2
+    split: development
+    scenario: flat
+    degradations: [dead_receivers]
+    wavelet: minimum_phase
+    provenance: >-
+      forward-modelling-seismic export of run flat_two_layer_minimum_phase-20261219-103134: channels muted to zeros with trace code 2, channel_ranges [[60, 60], [100, 101], [140, 144]], no noise.
+      Reference file: the clean gather's, renamed (its comment still names the clean SEG-Y).
+
+  - id: topo_dip_undulating_minimum_phase_snr20
+    model: topo_dip_undulating
+    origin: synthetic
+    segy: data/synthetic/topo_dip_undulating_minimum_phase/topo_dip_undulating_minimum_phase_snr20.sgy
+    segy_sha256: 6528138194dc1675521e7345e6ba74572c80723738f5689a7fd897ccb43fb100
+    reference: data/synthetic/topo_dip_undulating_minimum_phase/topo_dip_undulating_minimum_phase_snr20.firstbreaks.csv
+    reference_sha256: 03f69f9844e68f88a0fa38750856dabc81371ce747ec79f76da8da785f2c5268
+    split: development
+    scenario: undulating
+    degradations: [noise]
+    wavelet: minimum_phase
+    snr_db: 20.0
+    provenance: >-
+      forward-modelling-seismic export of run topo_dip_undulating_minimum_phase-20261219-132758: Gaussian noise at 20 dB SNR (reference: gather median trace RMS), band 2-40 Hz, seed 1.
+      Reference file: the clean gather's, renamed (its comment still names the clean SEG-Y).
+
+  - id: topo_dip_undulating_minimum_phase_snr10
+    model: topo_dip_undulating
+    origin: synthetic
+    segy: data/synthetic/topo_dip_undulating_minimum_phase/topo_dip_undulating_minimum_phase_snr10.sgy
+    segy_sha256: 73b1eccfe5349781eb7e73540d48aed33fbf1f1277af0b1ba759743ecd91cd2a
+    reference: data/synthetic/topo_dip_undulating_minimum_phase/topo_dip_undulating_minimum_phase_snr10.firstbreaks.csv
+    reference_sha256: 03f69f9844e68f88a0fa38750856dabc81371ce747ec79f76da8da785f2c5268
+    split: development
+    scenario: undulating
+    degradations: [noise]
+    wavelet: minimum_phase
+    snr_db: 10.0
+    provenance: >-
+      forward-modelling-seismic export of run topo_dip_undulating_minimum_phase-20261219-132758: Gaussian noise at 10 dB SNR (reference: gather median trace RMS), band 2-40 Hz, seed 1.
+      Reference file: the clean gather's, renamed (its comment still names the clean SEG-Y).
+
+  - id: topo_dip_undulating_minimum_phase_snr5
+    model: topo_dip_undulating
+    origin: synthetic
+    segy: data/synthetic/topo_dip_undulating_minimum_phase/topo_dip_undulating_minimum_phase_snr5.sgy
+    segy_sha256: 9e5e63d4a80cf55841752ed442f9e4571ac3856b95ef3dfbe3323c6056d34d87
+    reference: data/synthetic/topo_dip_undulating_minimum_phase/topo_dip_undulating_minimum_phase_snr5.firstbreaks.csv
+    reference_sha256: 03f69f9844e68f88a0fa38750856dabc81371ce747ec79f76da8da785f2c5268
+    split: development
+    scenario: undulating
+    degradations: [noise]
+    wavelet: minimum_phase
+    snr_db: 5.0
+    provenance: >-
+      forward-modelling-seismic export of run topo_dip_undulating_minimum_phase-20261219-132758: Gaussian noise at 5 dB SNR (reference: gather median trace RMS), band 2-40 Hz, seed 1.
+      Reference file: the clean gather's, renamed (its comment still names the clean SEG-Y).
+
+  - id: topo_dip_undulating_minimum_phase_snr0
+    model: topo_dip_undulating
+    origin: synthetic
+    segy: data/synthetic/topo_dip_undulating_minimum_phase/topo_dip_undulating_minimum_phase_snr0.sgy
+    segy_sha256: ec2a7171004d2c641536d653c8cf70b9b32621d9166981dc4ba10d9078f1552c
+    reference: data/synthetic/topo_dip_undulating_minimum_phase/topo_dip_undulating_minimum_phase_snr0.firstbreaks.csv
+    reference_sha256: 03f69f9844e68f88a0fa38750856dabc81371ce747ec79f76da8da785f2c5268
+    split: development
+    scenario: undulating
+    degradations: [noise]
+    wavelet: minimum_phase
+    snr_db: 0.0
+    provenance: >-
+      forward-modelling-seismic export of run topo_dip_undulating_minimum_phase-20261219-132758: Gaussian noise at 0 dB SNR (reference: gather median trace RMS), band 2-40 Hz, seed 1.
+      Reference file: the clean gather's, renamed (its comment still names the clean SEG-Y).
+
+  - id: topo_dip_undulating_minimum_phase_dead
+    model: topo_dip_undulating
+    origin: synthetic
+    segy: data/synthetic/topo_dip_undulating_minimum_phase/topo_dip_undulating_minimum_phase_dead.sgy
+    segy_sha256: 8f16a5979b6a4c8e896f57d6625198f7f10f00be0fe4aca36f72e175e7dbb4a0
+    reference: data/synthetic/topo_dip_undulating_minimum_phase/topo_dip_undulating_minimum_phase_dead.firstbreaks.csv
+    reference_sha256: 03f69f9844e68f88a0fa38750856dabc81371ce747ec79f76da8da785f2c5268
+    split: development
+    scenario: undulating
+    degradations: [dead_receivers]
+    wavelet: minimum_phase
+    provenance: >-
+      forward-modelling-seismic export of run topo_dip_undulating_minimum_phase-20261219-132758: channels muted to zeros with trace code 2, channel_ranges [[40, 40], [150, 151], [170, 174]], no noise.
+      Reference file: the clean gather's, renamed (its comment still names the clean SEG-Y).

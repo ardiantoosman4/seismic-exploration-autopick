@@ -201,3 +201,63 @@ def vertical_slowness_figure(
     fig.suptitle(f"{title} ({case} parameters){note}", color=TEXT)
     fig.savefig(path, dpi=110)
     plt.close(fig)
+
+
+ONSET_SERIES = {"none": "#257de0", "bandpass": "#f47230"}
+REFERENCE_SERIES = {"first_break_ms": TEXT, "waveform_onset_ms": TEXT_SECONDARY}
+
+
+def onset_picks_figure(
+    path: Path,
+    offset_m: np.ndarray,
+    times_s: np.ndarray,
+    data: np.ndarray,
+    picks_s: dict[str, np.ndarray],
+    references_s: dict[str, np.ndarray],
+    title: str,
+) -> None:
+    """The gather as an image (each trace scaled to its own peak), with the single-trace picks of
+    each preprocessing variant and the reference times, against signed offset."""
+    order = np.argsort(offset_m)
+    peak = np.nanmax(np.abs(data), axis=1, keepdims=True)
+    scaled = np.divide(data, peak, out=np.zeros_like(data, dtype=float), where=peak > 0)
+    fig, ax = plt.subplots(figsize=(10, 6.5), layout="constrained")
+    ax.imshow(
+        scaled[order].T,
+        aspect="auto",
+        cmap="gray_r",
+        vmin=-1,
+        vmax=1,
+        extent=(
+            float(offset_m[order][0]),
+            float(offset_m[order][-1]),
+            float(times_s[-1] * 1e3),
+            float(times_s[0] * 1e3),
+        ),
+    )
+    for name, values in references_s.items():
+        ax.plot(
+            offset_m[order],
+            values[order] * 1e3,
+            color=REFERENCE_SERIES.get(name, TEXT),
+            linewidth=1.2,
+            linestyle="-" if name == "first_break_ms" else "--",
+            label=f"reference {name}",
+        )
+    for name, values in picks_s.items():
+        ax.plot(
+            offset_m[order],
+            values[order] * 1e3,
+            linestyle="none",
+            marker="o",
+            markersize=3,
+            color=ONSET_SERIES.get(name, TEXT_SECONDARY),
+            label=f"pick, {name}",
+        )
+    ax.set_xlabel("Signed offset (m)", color=TEXT)
+    _style(ax, "Time after the shot (ms)")
+    ax.grid(False)
+    ax.set_title(title, color=TEXT, loc="left")
+    ax.legend(frameon=False, loc="lower right")
+    fig.savefig(path, dpi=110)
+    plt.close(fig)

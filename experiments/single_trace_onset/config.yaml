@@ -1,0 +1,29 @@
+# single_trace_onset: design approved 2026-12-19 (docs/experiments/single_trace_onset/README.md).
+# Gathers by catalogue ID (data/catalog.yaml); all are in the development split (R-008).
+label: baseline
+catalog: data/catalog.yaml
+picker: configs/baseline.yaml
+tolerance_ms: 5.0              # V5 §14.1 "predefined time tolerance" (design choice 3)
+offset_band_m: 300.0           # breakdown per offset band (design choice 3)
+bandpass_variant:              # computed beside the baseline (design choice 2)
+  low_hz: 2.0
+  high_hz: 40.0
+  order: 4
+group_delay_frequency_hz: 12.0
+
+gathers:
+  - id: flat_two_layer_minimum_phase
+  - id: topo_dip_undulating_minimum_phase
+  - id: topo_dip_undulating
+  - id: flat_two_layer_minimum_phase_snr20
+  - id: flat_two_layer_minimum_phase_snr10
+  - id: flat_two_layer_minimum_phase_snr5
+  - id: flat_two_layer_minimum_phase_snr0
+  - id: flat_two_layer_minimum_phase_dead
+    known_dead_receivers: [60, 100, 101, 140, 141, 142, 143, 144]
+  - id: topo_dip_undulating_minimum_phase_snr20
+  - id: topo_dip_undulating_minimum_phase_snr10
+  - id: topo_dip_undulating_minimum_phase_snr5
+  - id: topo_dip_undulating_minimum_phase_snr0
+  - id: topo_dip_undulating_minimum_phase_dead
+    known_dead_receivers: [40, 150, 151, 170, 171, 172, 173, 174]

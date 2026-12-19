@@ -135,3 +135,21 @@ def test_join_of_a_complete_reference(tmp_path: Path) -> None:
     np.testing.assert_allclose(joined.time_s, [0.010, 0.020])  # file order of the gather
     assert joined.follows_the_format and reference.format_version is None
     assert not (joined.traces_without_row or joined.live_traces_without_time)
+
+
+def test_the_join_carries_onset_and_path_columns(tmp_path: Path) -> None:
+    segy = tmp_path / "shot.sgy"
+    write_gather(segy, receiver_x=[0.0, 10.0, 20.0], receiver_id=[1, 2, 3])
+    reference = read_reference_times(
+        write(
+            tmp_path,
+            "shot_id,receiver_id,first_break_ms,waveform_onset_ms,path\n"
+            "1,3,30.0,25.0,direct\n1,1,10.0,,direct along the surface\n",
+        )
+    )
+    joined = join_reference(read_shot_gather(segy), reference)
+
+    np.testing.assert_allclose(reference.onset_s, [0.025, np.nan])
+    assert joined.onset_s is not None and joined.onset_s[2] == pytest.approx(0.025)
+    assert np.isnan(joined.onset_s[:2]).all()
+    assert joined.path == ("direct along the surface", "", "direct")

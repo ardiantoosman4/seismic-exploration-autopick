@@ -48,12 +48,14 @@ def write_gather(
     coordinate_units: int = 1,
     data_encoding: int = 5,
     zero_trace_interval: bool = False,
+    samples: NDArray[np.floating] | None = None,
 ) -> NDArray[np.float32]:
     """Write a one-shot gather and return its samples.
 
     ``dead`` lists 0-based trace indices marked dead (code 2). Sample k of trace i is i + k / 100.
     ``data_encoding`` is 5 (IEEE float) or 1 (IBM float). With ``zero_trace_interval`` the trace
-    headers carry no sample interval, so only the binary header gives it.
+    headers carry no sample interval, so only the binary header gives it. ``samples``, of shape
+    (n_traces, n_samples), replaces the default samples.
     """
     n = len(receiver_x)
     rz = np.zeros(n) if receiver_z is None else np.asarray(receiver_z, dtype=float)
@@ -61,7 +63,12 @@ def write_gather(
     ids = list(range(1, n + 1)) if receiver_id is None else list(receiver_id)
     shots = [shot_id] * n if isinstance(shot_id, int) else list(shot_id)
 
-    data = np.array([i + np.arange(n_samples) / 100.0 for i in range(n)], dtype=np.float32)
+    if samples is None:
+        data = np.array([i + np.arange(n_samples) / 100.0 for i in range(n)], dtype=np.float32)
+    else:
+        data = np.asarray(samples, dtype=np.float32)
+        if data.shape != (n, n_samples):
+            raise ValueError(f"samples has shape {data.shape}; expected ({n}, {n_samples}).")
     stream = obspy.Stream()
     for i in range(n):
         trace = obspy.Trace(data[i].copy())

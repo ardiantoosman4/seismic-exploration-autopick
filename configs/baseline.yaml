@@ -1,0 +1,13 @@
+# sepick picker parameters, baseline. Picker parameters live here from M5 on, and are frozen at M9
+# as configs/frozen-<YYYYmmdd>.yaml (docs/architecture/conventions.md, Configuration).
+# Values: single_trace_onset design, approved 2026-12-19 (docs/experiments/single_trace_onset/).
+
+trace_qc:
+  flat_relative_std: 1.0e-6     # flat: std <= this x the median std of the gather's usable traces
+
+preprocessing:
+  bandpass: null                # baseline: no filter (design choice 2)
+
+likelihood:                     # V5 §5, Gaussian variance change (design choice 1)
+  min_segment_ms: 20.0          # no onset within 20 ms of either end of the record
+  variance_floor_relative: 1.0e-12

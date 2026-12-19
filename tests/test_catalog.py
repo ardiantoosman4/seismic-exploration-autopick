@@ -112,3 +112,12 @@ def test_catalogued_files_have_their_hashes() -> None:
                 assert sha256(path) == expected, f"{relative} differs from the catalogue"
     if not present:
         pytest.skip("No catalogued file is present under data/.")
+
+
+def test_snr_db_comes_exactly_with_noise() -> None:
+    """single_trace_onset design, choice 5."""
+    assert catalog(entry(degradations=["noise"], snr_db=10.0)).gathers[0].snr_db == 10.0
+    with pytest.raises(ValidationError, match="snr_db"):
+        catalog(entry(degradations=["noise"]))
+    with pytest.raises(ValidationError, match="snr_db"):
+        catalog(entry(snr_db=10.0))

@@ -1,7 +1,7 @@
 # Project Status
 
-**Updated:** 2026-12-19 · **Active milestone:** M5, Single-trace onset detection (next task: its
-design, for the owner's approval)
+**Updated:** 2026-12-19 · **Active milestone:** M5, Single-trace onset detection (next task: build
+and run `single_trace_onset`)
 
 This is the only file that records milestone progress and what has been validated. The
 milestones and phases follow Research Plan V5 §17, as changed by [R-002](docs/decisions/R-002-no-eikonal-no-synthetic-generation.md) (no eikonal
@@ -74,7 +74,8 @@ same commit as the work it describes.
   gather reads, and every reference file joins without a mismatch. Every M4 criterion now links
   to evidence.
 - **Now:** M5, Single-trace onset detection: the first picker, scored against the reference
-  files. Its design comes first, for the owner's approval.
+  files. The owner approved the [`single_trace_onset` design](docs/experiments/single_trace_onset/README.md). Its noisy and dead-trace
+  copies of the two minimum-phase gathers are requested from forward-modelling-seismic.
 - **Data on hand (local, not committed):**
   - `data/synthetic/flat_two_layer_minimum_phase/`, a flat forward-modelling gather with
     closed-form reference first breaks;
@@ -95,7 +96,7 @@ same commit as the work it describes.
 | M2 | 1 Establish the physics | Eikonal simulation | Dropped ([R-002](docs/decisions/R-002-no-eikonal-no-synthetic-generation.md)) | — | 2026-12-19 |
 | M3 | 1 Establish the physics | Vertical-slowness model selection (C1/C2/C3) | Completed | [crossover report](docs/experiments/crossover/README.md#results); [R-006](docs/decisions/R-006-vertical-slowness-model-c3b.md) | 2026-12-19 |
 | M4 | 2 Develop the picker | Dataset preparation | Completed | [dataset_check results](docs/experiments/dataset_check/README.md#results) | 2026-12-19 |
-| M5 | 2 Develop the picker | Single-trace onset detection | Not started | — | 2026-12-19 |
+| M5 | 2 Develop the picker | Single-trace onset detection | In progress | [single_trace_onset design](docs/experiments/single_trace_onset/README.md) | 2026-12-19 |
 | M6 | 2 Develop the picker | First-arrival preference | Not started | — | 2026-12-19 |
 | M7 | 2 Develop the picker | Elevation-aware slant stack | Not started | — | 2026-12-19 |
 | M8 | 2 Develop the picker | Kinematic DP and gap bridging | Not started | — | 2026-12-19 |
@@ -249,17 +250,19 @@ same commit as the work it describes.
 
 ### M5: Single-trace onset detection
 
-- **Status:** Not started.
+- **Status:** In progress.
 - **Objective:** the Gaussian variance-change onset likelihood $\Lambda_{\text{single},j}(t)$
   (V5 §5), with filtering, envelope and trace QC.
-- **Deliverables:** `preprocessing/filtering.py`, `trace_qc.py`, `envelope.py`;
-  `likelihood/single_trace.py`; `evaluation/accuracy.py`, `coverage.py`; `configs/baseline.yaml`.
+- **Deliverables:** `preprocessing/filtering.py`, `trace_qc.py`; `likelihood/single_trace.py`;
+  `evaluation/accuracy.py`, `coverage.py`; `configs/baseline.yaml`. `envelope.py` moved to M7
+  ([design](docs/experiments/single_trace_onset/README.md#design-choices-for-the-owner), choice 6).
 - **Acceptance criteria:**
   - [ ] Unit test: on a trace with a known variance change, the likelihood peaks at that change.
   - [ ] Trace QC flags dead traces (SEG-Y trace ID 2, all-zero or flat traces), checked against
     known dead traces.
   - [ ] On provided gathers with reference times, the onset error (MAE, share within 1 and 2
     samples) is reported per scenario and noise level.
+- **Experiments and docs:** [single_trace_onset](docs/experiments/single_trace_onset/README.md) (design approved 2026-12-19).
 - **Evidence:** none yet.
 
 ### M6: First-arrival preference
@@ -282,7 +285,8 @@ same commit as the work it describes.
 - **Status:** Not started.
 - **Objective:** a signed, leave-one-out local slant stack with a normalized coherence score
   (V5 §7).
-- **Deliverables:** `likelihood/signed_slant_stack.py`, `likelihood/onset_combination.py`.
+- **Deliverables:** `likelihood/signed_slant_stack.py`, `likelihood/onset_combination.py`;
+  `preprocessing/envelope.py`, moved from M5.
 - **Acceptance criteria:**
   - [ ] The time-shift sign is verified with an event of known moveout.
   - [ ] The stack is leave-one-out, and the normalized coherence stays within [0, 1].
@@ -403,3 +407,4 @@ same commit as the work it describes.
 | 2026-12-19 | M4 | Not started → In progress | The [`dataset_check` design](docs/experiments/dataset_check/README.md) (this update) |
 | 2026-12-19 | M4 | In progress → In progress: criteria met, awaiting review | [dataset_check results](docs/experiments/dataset_check/README.md#results), run `20261219-133739-baseline` (commit `51b7726`) |
 | 2026-12-19 | M4 | In progress → Completed: approved by the owner in chat ("Approve M4") | [dataset_check results](docs/experiments/dataset_check/README.md#results), commit `51b7726` |
+| 2026-12-19 | M5 | Not started → In progress | The [`single_trace_onset` design](docs/experiments/single_trace_onset/README.md) (this update) |

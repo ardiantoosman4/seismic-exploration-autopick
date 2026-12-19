@@ -15,6 +15,8 @@ from sepick.experiment import (
     ConfigError,
     CrossoverConfig,
     GeometryValidationConfig,
+    PickerConfig,
+    SingleTraceOnsetConfig,
     StrictModel,
     git_state,
     load_config,
@@ -113,3 +115,13 @@ def test_crossover_robustness_defaults_to_the_approved_design() -> None:
     raw = yaml.safe_load((EXPERIMENTS / "crossover" / "config.yaml").read_text(encoding="utf-8"))
     del raw["robustness_regimes"]
     assert CrossoverConfig.model_validate(raw).robustness_regimes == ["direct", "refracted"]
+
+
+def test_single_trace_onset_and_picker_configs_validate() -> None:
+    root = EXPERIMENTS.parent
+    config = load_config(EXPERIMENTS / "single_trace_onset" / "config.yaml", SingleTraceOnsetConfig)
+    picker = load_config(repository_path(root, config.picker), PickerConfig)
+    assert picker.preprocessing.bandpass is None  # design choice 2: no filter in the baseline
+    assert config.bandpass_variant.low_hz < config.bandpass_variant.high_hz
+    dead = {g.id: g.known_dead_receivers for g in config.gathers if g.known_dead_receivers}
+    assert all(name.endswith("_dead") for name in dead)

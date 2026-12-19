@@ -31,6 +31,7 @@ REQUIRED_COLUMNS = ("shot_id", "receiver_id", "first_break_ms")
 DTDX_COLUMN = "px_ms_per_m"
 DTDZ_COLUMN = "pelev_ms_per_m"
 PATH_COLUMN = "path"
+ONSET_COLUMN = "waveform_onset_ms"
 
 
 class ReferenceFileError(ValueError):
@@ -56,6 +57,9 @@ class ReferenceTimes:
     """∂T/∂z per row (s/m), z the elevation; NaN where empty; None without the column."""
     path: tuple[str, ...] | None = None
     """Kind of first arrival per row ('' where empty); None when the file has no such column."""
+    onset_s: NDArray[np.float64] | None = None
+    """``waveform_onset_ms`` per row (s), the generator's visible onset; NaN where empty; None
+    without the column. On zero-phase gathers it is reported beside the kinematic time (R-007)."""
 
     @property
     def format_version(self) -> int | None:
@@ -134,17 +138,20 @@ def read_reference_times(path: Path) -> ReferenceTimes:
             "them. Add the other, or remove both."
         )
     has_path = PATH_COLUMN in columns
+    has_onset = ONSET_COLUMN in columns
 
     def from_milli(row: dict[str, str], column: str) -> float:
         cell = (row[column] or "").strip()
         return float(cell) / 1e3 if cell else np.nan
 
-    shot, receiver, time, dtdx, dtdz, kinds = [], [], [], [], [], []
+    shot, receiver, time, dtdx, dtdz, kinds, onset = [], [], [], [], [], [], []
     for number, row in enumerate(reader, start=len(comments) + 2):
         try:
             shot.append(int(row["shot_id"]))
             receiver.append(int(row["receiver_id"]))
             time.append(from_milli(row, "first_break_ms"))
+            if has_onset:
+                onset.append(from_milli(row, ONSET_COLUMN))
             if has_dtdx:
                 dtdx.append(from_milli(row, DTDX_COLUMN))
                 dtdz.append(from_milli(row, DTDZ_COLUMN))
@@ -166,6 +173,7 @@ def read_reference_times(path: Path) -> ReferenceTimes:
         dtdx_s_per_m=np.array(dtdx, dtype=np.float64) if has_dtdx else None,
         dtdz_s_per_m=np.array(dtdz, dtype=np.float64) if has_dtdz else None,
         path=tuple(kinds) if has_path else None,
+        onset_s=np.array(onset, dtype=np.float64) if has_onset else None,
     )
 
 
@@ -189,6 +197,10 @@ class ReferenceJoin:
     """Traces not marked dead whose row has an empty time."""
     dead_traces_with_time: tuple[int, ...]
     """Traces marked dead (trace identification code 2) whose row has a time."""
+    onset_s: NDArray[np.float64] | None = None
+    """``waveform_onset_ms`` per trace (s); NaN without a row or value; None without the column."""
+    path: tuple[str, ...] | None = None
+    """Kind of first arrival per trace ('' without a row); None without the column."""
 
     @property
     def follows_the_format(self) -> bool:
@@ -203,17 +215,23 @@ def join_reference(gather: ShotGather, reference: ReferenceTimes) -> ReferenceJo
     """
     trace_of = {int(r): i for i, r in enumerate(gather.receiver_id)}
     time_s = np.full(gather.n_traces, np.nan)
+    onset_s = np.full(gather.n_traces, np.nan)
+    path = [""] * gather.n_traces
     has_row = np.zeros(gather.n_traces, dtype=bool)
     rows_without_trace = []
-    for shot, receiver, time in zip(
-        reference.shot_id, reference.receiver_id, reference.time_s, strict=True
+    for row, (shot, receiver) in enumerate(
+        zip(reference.shot_id, reference.receiver_id, strict=True)
     ):
         trace = trace_of.get(int(receiver)) if int(shot) == gather.shot_id else None
         if trace is None:
             rows_without_trace.append((int(shot), int(receiver)))
             continue
         has_row[trace] = True
-        time_s[trace] = time
+        time_s[trace] = reference.time_s[row]
+        if reference.onset_s is not None:
+            onset_s[trace] = reference.onset_s[row]
+        if reference.path is not None:
+            path[trace] = reference.path[row]
     has_time = ~np.isnan(time_s)
     ids = gather.receiver_id
 
@@ -227,4 +245,6 @@ def join_reference(gather: ShotGather, reference: ReferenceTimes) -> ReferenceJo
         traces_without_row=listed(~has_row),
         live_traces_without_time=listed(has_row & ~has_time & gather.valid),
         dead_traces_with_time=listed(has_time & ~gather.valid),
+        onset_s=onset_s if reference.onset_s is not None else None,
+        path=tuple(path) if reference.path is not None else None,
     )
