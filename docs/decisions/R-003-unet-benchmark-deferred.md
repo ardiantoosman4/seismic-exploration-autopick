@@ -26,6 +26,8 @@ Owner decision, 2026-12-19.
 
 ## Consequences
 
+- **V5 sections affected:** the U-Net rows in §12, §16 (deep-learning row, `benchmarks/unet/`)
+  and §19 (Benchmarks); §12.1; §17 Milestone 10.
 - PyTorch is not a dependency until the U-Net is scheduled.
 - The V5 §12.1 fairness rules apply unchanged when the U-Net is built.
 - A new decision record schedules the work.

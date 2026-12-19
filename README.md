@@ -3,33 +3,26 @@
 Research code for **Elevation-Aware Automatic First-Break Picking Using Spatial Waveform Coherence
 and Kinematic Constraints for Seismic Refraction Data** (Research Plan V5).
 
-> **Status: early research.** The project structure, environment and documentation are in place.
-> The picker is **not implemented and not validated yet**. Progress is tracked in
-> [STATUS.md](STATUS.md).
+> **Research code under development.** What is implemented, and what is validated, is recorded
+> only in [STATUS.md](STATUS.md).
 
 ## Research problem
 
-In a shot gather, the earliest seismic arrival is often neither the strongest nor the most
-coherent event, which makes automatic first-break picking unreliable. This project targets:
+In a shot gather, the earliest seismic arrival is often neither the strongest nor the most coherent
+event, so automatic pickers tend to select a later phase or noise. This project picks the earliest
+physically supported arrival by combining:
+- single-trace onset evidence;
+- spatial waveform coherence;
+- elevation-aware kinematic constraints.
 
-- weak first arrivals and low signal-to-noise ratios;
-- overlapping seismic phases (shingling);
-- the direct-to-refracted crossover;
-- dead or malfunctioning receivers;
-- irregular receiver spacing;
-- undulating surface topography;
-- variable near-surface velocity.
-
-**Central hypothesis** (V5 §1.3): combining individual-trace onset evidence, spatially coherent
-waveform evidence, and physically validated elevation-aware kinematic constraints can improve
-automatic first-break picking accuracy compared with conventional trace-by-trace and
-horizontal-only spatial picking methods. The objectives are listed in
-[V5 §1.4](docs/research/research-plan-v5.md#14-research-objectives).
+The challenges, the central hypothesis and the objectives are in
+[V5 §1.2–§1.4](docs/research/research-plan-v5.md#12-research-problem).
 
 ## Method
 
 The picker processes **provided 2D SEG-Y shot gathers** using the actual source and receiver
-coordinates and elevations:
+coordinates and elevations (V5 §2; the data flow is in
+[overview.md](docs/architecture/overview.md#data-flow)):
 
 1. **Seismic input**: shot gathers, sampling interval, source and receiver X, Y, Z, trace validity.
 2. **Geometry and preprocessing**: receiver ordering, split-spread branches, signed horizontal
@@ -44,31 +37,10 @@ coordinates and elevations:
    acquisition geometry, and no elevation statics are applied.
 
 **Out of scope:**
-- arrival-time uncertainty, posterior probability or calibration;
-- Forward–Backward inference, probabilistic reliability estimates;
-- full 3D propagation, automatic elevation statics;
+- arrival-time uncertainty and probabilistic inference, full 3D propagation, and automatic
+  elevation statics ([R-001](docs/decisions/R-001-research-scope-v5.md));
 - eikonal simulation and synthetic waveform generation, which happen outside this repository
   ([R-002](docs/decisions/R-002-no-eikonal-no-synthetic-generation.md)).
-
-## Capabilities
-
-| Capability | Milestone | State |
-|---|---|---|
-| Project structure, environment, documentation, import-rule tests | — | Implemented |
-| SEG-Y reading and acquisition geometry | M1 | Planned |
-| Horizontal, arc-length and signed moveout | M1 | Planned |
-| Vertical-slowness model selection (C1/C2/C3) | M3 | Planned |
-| Dataset catalogue and reference first-break files | M4 | Planned |
-| Single-trace onset likelihood | M5 | Planned |
-| First-arrival preference | M6 | Planned |
-| Elevation-aware slant stack | M7 | Planned |
-| Viterbi picking with gap bridging | M8 | Planned |
-| Performance and sensitivity evaluation | M9 | Planned |
-| Benchmarks: STA/LTA, AIC, slant stack | M10 | Planned |
-| Benchmark: 2D U-Net | M10 | Later ([R-003](docs/decisions/R-003-unet-benchmark-deferred.md)) |
-
-"Implemented" means the code exists and its tests pass. A capability counts as validated only
-when STATUS.md links it to documented evidence. Nothing scientific is validated yet.
 
 ## Repository layout
 
@@ -169,45 +141,44 @@ setting is needed.
 | macOS | `source .venv/bin/activate` |
 | Windows (PowerShell) | `.venv\Scripts\Activate.ps1` |
 
-## Running tests
+## Commands
+
+The same commands work on macOS and Windows.
 
 | Purpose | Command |
 |---|---|
-| Full suite | `uv run pytest` |
+| Install or update the environment | `uv sync` |
+| Run all tests | `uv run pytest` |
 | Skip long tests | `uv run pytest -m "not slow"` |
 | Skip tests that need files in `data/` | `uv run pytest -m "not data"` |
+| Fast tests that need no data | `uv run pytest -m "not slow and not data"` |
 | Lint | `uv run ruff check .` |
 | Format | `uv run ruff format .` |
+| Run an experiment (none exists yet) | `uv run python experiments/<name>/run.py experiments/<name>/config.yaml` |
 
-## Running experiments
-
-No experiment exists yet. Each experiment will live in `experiments/<name>/` and be run as:
-
-```bash
-uv run python experiments/<name>/run.py experiments/<name>/config.yaml
-```
-
-Each run writes a new folder `results/<name>/<YYYYmmdd-HHMMSS>-<label>/`, which stays local. That
-folder holds the resolved configuration, a manifest (git commit, package versions, input file
-hashes), metrics and figures. The conventions are in
-[docs/architecture/conventions.md](docs/architecture/conventions.md).
+Each experiment run writes a new local folder under `results/`. Its contents, and how a run becomes
+committed evidence, are in [conventions.md](docs/architecture/conventions.md#run-folders).
 
 ## Data
 
-SEG-Y shot gathers are the required input. They are never committed. Reference first-break times
-for accuracy evaluation are separate files, supplied later. Where to put each file, the SEG-Y
-headers sepick reads, and the reference-file format are all in [data/README.md](data/README.md).
+SEG-Y shot gathers are the required input. Reference first-break times for accuracy evaluation are
+separate CSV files; for synthetic gathers they come from forward-modelling-seismic. Where to put
+each file, the SEG-Y headers sepick reads, and the reference-file format are all in
+[data/README.md](data/README.md).
 
 ## Documentation
 
-Each fact lives in one place, and other files link to it.
+Each fact has one home, listed below, and other files link to it instead of repeating it. There
+are two deliberate exceptions:
+- decision records keep the wording of each decision as it was made;
+- AGENTS.md restates rules as one-line instructions, each with a link to its home.
 
 | File | Job |
 |---|---|
-| [STATUS.md](STATUS.md) | Where the project is: milestones, evidence, pending decisions |
+| [STATUS.md](STATUS.md) | Where the project is: milestones and their deliverables, evidence, pending decisions |
 | [docs/research/research-plan-v5.md](docs/research/research-plan-v5.md) | Scientific source of record (Research Plan V5) |
-| [docs/research/](docs/research/) | Notation, kinematics, limitations |
-| [docs/architecture/](docs/architecture/) | Package structure, data flow, conventions |
+| [docs/research/](docs/research/) | Notation, units and signs; kinematics; limitations |
+| [docs/architecture/](docs/architecture/) | Package structure and import rules; output, config and run conventions |
 | [docs/experiments/](docs/experiments/README.md) | Experiment designs and results |
 | [docs/decisions/](docs/decisions/README.md) | Research (R-) and software (S-) decisions |
 | [data/README.md](data/README.md) | Input data placement and formats |
@@ -216,9 +187,9 @@ Each fact lives in one place, and other files link to it.
 ## Related project
 
 [forward-modelling-seismic](https://github.com/ardiantoosman4/forward-modelling-seismic) builds
-2D velocity models and runs SPECFEM2D to produce synthetic SEG-Y shot gathers. Those gathers can be
-used as input here. They are labelled unvalidated in that project until its validation stage is
-complete.
+2D velocity models and runs SPECFEM2D to produce synthetic SEG-Y shot gathers and their reference
+first-break times. Both can be used as input here. Their validation status is noted in
+[limitations.md](docs/research/limitations.md).
 
 ## License
 

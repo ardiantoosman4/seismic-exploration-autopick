@@ -3,27 +3,28 @@
 `sepick` is a plain Python package (`src/sepick/`) with thin experiment scripts around it. It has
 no services, database or GUI. The layout follows the V5 §16 tree, with the changes recorded in
 [S-002](../decisions/S-002-architecture.md). A module is created only when its milestone starts;
-today only the package root exists.
+the milestone deliverables in [STATUS.md](../../STATUS.md) say which module belongs to which
+milestone.
 
 ## Layers and modules
 
-| Layer | Modules (V5 names) | Responsibility | Milestone |
-|---|---|---|---|
-| Input and geometry | `io/segy_reader.py` | Read SEG-Y shot gathers with ObsPy: samples, sample interval, first-sample time, IDs, coordinates, elevations, dead-trace codes | M1 |
-| | `io/geometry.py` | Profile coordinate, receiver ordering, split-spread branches, signed Δu and Δz, validity mask | M1 |
-| | `io/picks.py` | Read reference first-break files; write picks in the V5 §15 format | M4, M8 |
-| Preprocessing | `preprocessing/filtering.py`, `trace_qc.py`, `envelope.py` | Band-pass filtering, trace quality control, envelopes | M5 |
-| Waveform evidence | `likelihood/single_trace.py` | Single-trace onset likelihood (V5 §5) | M5 |
-| | `likelihood/onset_persistence.py` | Normalized evidence, persistence, late-pick penalty (V5 §6) | M6 |
-| | `likelihood/signed_slant_stack.py`, `onset_combination.py` | Elevation-aware slant stack and coherence; the unary cost (V5 §6.3, §7) | M7 |
-| Kinematics | `kinematics/horizontal_moveout.py`, `arc_length_moveout.py`, `signed_moveout.py` | Predicted travel-time increments (V5 §4) | M1 |
-| | `kinematics/vertical_slowness.py` | $\hat p_z$ models C1 and C2 (C3 only if needed) | M3 |
-| | `kinematics/analytic.py` | Closed-form reference times for validation only ([kinematics.md](../research/kinematics.md)) | M1 |
-| Inference | `inference/state_space.py`, `transitions.py`, `gap_bridging.py`, `viterbi.py`, `backtracking.py` | Generic minimum-cost DP over $(t,p_x)$ states with banded Huber transitions (V5 §8–§10) | M8 |
-| Picking | `picking/first_break.py`, `pick_validation.py` | Run the pipeline on a gather; apply the output rules, such as NULL for dead receivers | M8 |
-| Assessment | `evaluation/accuracy.py`, `coverage.py`, `shingling.py`, `topography.py`, `sensitivity.py`, `runtime.py` | V5 §14 metrics against reference times | M9 |
-| | `benchmarks/sta_lta.py`, `aic.py`, `slant_stack.py` | Baseline pickers (V5 §12); `unet/` later (R-003) | M10 |
-| Orchestration | `experiment.py`, `plotting.py` | Config loading, run folders, manifests, figures | M1 |
+| Layer | Modules (V5 names) | Responsibility |
+|---|---|---|
+| Input and geometry | `io/segy_reader.py` | Read SEG-Y shot gathers with ObsPy: samples, sample interval, first-sample time, IDs, coordinates, elevations, dead-trace codes |
+| | `io/geometry.py` | Profile coordinate, receiver ordering, split-spread branches, signed Δu and Δz, validity mask |
+| | `io/picks.py` | Read reference first-break files; write picks in the V5 §15 format |
+| Preprocessing | `preprocessing/filtering.py`, `trace_qc.py`, `envelope.py` | Band-pass filtering, trace quality control, envelopes |
+| Waveform evidence | `likelihood/single_trace.py` | Single-trace onset likelihood (V5 §5) |
+| | `likelihood/onset_persistence.py` | Normalized evidence, persistence, late-pick penalty (V5 §6) |
+| | `likelihood/signed_slant_stack.py`, `onset_combination.py` | Elevation-aware slant stack and coherence; the unary cost (V5 §6.3, §7) |
+| Kinematics | `kinematics/horizontal_moveout.py`, `arc_length_moveout.py`, `signed_moveout.py` | Predicted travel-time increments (V5 §4) |
+| | `kinematics/vertical_slowness.py` | $\hat p_z$ models C1 and C2 (C3 only if needed) |
+| | `kinematics/analytic.py` | Closed-form reference times for validation only ([kinematics.md](../research/kinematics.md)) |
+| Inference | `inference/state_space.py`, `transitions.py`, `gap_bridging.py`, `viterbi.py`, `backtracking.py` | Generic minimum-cost DP over $(t,p_x)$ states with banded Huber transitions (V5 §8–§10) |
+| Picking | `picking/first_break.py`, `pick_validation.py` | Run the pipeline on a gather; apply the output rules, such as NULL for dead receivers |
+| Assessment | `evaluation/accuracy.py`, `coverage.py`, `shingling.py`, `topography.py`, `sensitivity.py`, `runtime.py` | V5 §14 metrics against reference times |
+| | `benchmarks/sta_lta.py`, `aic.py`, `slant_stack.py` | Baseline pickers (V5 §12); `unet/` later (R-003) |
+| Orchestration | `experiment.py`, `plotting.py` | Config loading, run folders, manifests, figures |
 
 Experiment scripts in `experiments/<name>/run.py` read a YAML config. They call package
 functions, write a run folder under `results/`, and contain no scientific logic of their own.
@@ -37,8 +38,8 @@ These rules are enforced by `tests/test_architecture.py`:
 2. **The picker core never sees the answers.** The core is `io`, `preprocessing`, `likelihood`,
    `kinematics`, `inference` and `picking`. It never imports `evaluation`, `benchmarks` or
    `kinematics.analytic`.
-3. **`inference` is generic.** It imports only NumPy, SciPy (and Numba, if profiling justifies
-   it) and itself, so it can be tested against brute force on plain arrays.
+3. **`inference` is generic.** It imports no other sepick layer, so it can be tested against
+   brute force on plain arrays.
 
 Scientific functions take arrays and small dataclasses and return the same. They never read
 config files, environment variables or global state.

@@ -1,14 +1,18 @@
 # Data
 
-The input data for sepick lives here. **Nothing in this folder is committed except this README and
-the `.gitkeep` files**: SEG-Y files, reference times and processed products stay on your machine
+The input data for sepick lives here. Git tracks only three kinds of file in this folder:
+- this README;
+- the `.gitkeep` files;
+- from Milestone 4, the metadata-only `data/catalog.yaml`.
+
+SEG-Y files, reference times and processed products stay on your machine
 ([S-003](../docs/decisions/S-003-data-figure-evidence-policy.md)).
 
 ## Folders
 
 | Folder | What goes here |
 |---|---|
-| `synthetic/` | Provided synthetic shot gathers, for example SEG-Y exported by forward-modelling-seismic |
+| `synthetic/` | Provided synthetic shot gathers, for example from forward-modelling-seismic |
 | `real/` | Field shot gathers |
 | `processed/` | Files that sepick writes from the inputs. Inputs are never edited in place. |
 
@@ -19,19 +23,28 @@ it, keep each SEG-Y file next to its companion files, which share its name:
 data/synthetic/flat_two_layer/
 ├── flat_two_layer.sgy               required: the shot gather
 ├── flat_two_layer.yaml              optional: the generator's record, kept for provenance
-└── flat_two_layer.firstbreaks.csv   optional, added later: reference first-break times
+└── flat_two_layer.firstbreaks.csv   optional: reference first-break times
 ```
 
 A reference file has the same name as its SEG-Y file, with `.firstbreaks.csv` in place of `.sgy`.
 
-From Milestone 4, a committed file `data/catalog.yaml` will list every gather by path, with its
-scenario, its split (development, validation or test) and its SHA-256 hash. It holds metadata only.
+From Milestone 4, `data/catalog.yaml` registers every gather; its contents are defined under M4 in
+[STATUS.md](../STATUS.md#m4-dataset-preparation).
 
 ### Example: use a gather from forward-modelling-seismic
 
-Each run of that project writes `segy/<name>.sgy` and its record `segy/<name>.yaml` inside the run
-folder. Copy both into a dataset folder here. The forward-modelling path below assumes the two
-projects sit side by side; replace `<run folder>` with the run's folder name.
+That project writes each gather as `<name>.sgy` with its record `<name>.yaml`. For flat-layered
+models it also writes reference first-break times as `<name>.firstbreaks.csv` in the
+[format below](#reference-first-break-times); its own specification is in its PLAN.md §8.3
+(decision D-016). Copy the files of one gather
+into a dataset folder here.
+
+The commands below assume that:
+- the two projects sit side by side;
+- the gather's files are in the run's `segy/` folder. If the reference file is written somewhere
+  else, copy it into the same dataset folder.
+
+Replace `<run folder>` with the run's folder name.
 
 macOS (Terminal):
 
@@ -47,12 +60,16 @@ New-Item -ItemType Directory -Force data\synthetic\flat_two_layer
 Copy-Item ..\forward-modelling-seismic\runs\<run folder>\segy\flat_two_layer.* data\synthetic\flat_two_layer\
 ```
 
+**Processed copies.** That project can also export processed copies, `<name>_<label>.sgy`, with
+noise or muted traces. Processing leaves the arrival times unchanged. To evaluate a processed copy,
+copy the clean gather's reference file and rename it `<name>_<label>.firstbreaks.csv`.
+
 ## Seismic input (required)
 
-- **Format:** SEG-Y revision 0 or 1, readable by ObsPy. IEEE or IBM floating-point samples. The
-  extension is `.sgy` or `.segy`.
-- **Content:** one shot gather per file for now. Files holding several shots are planned, with
-  traces grouped by field record number (Q-003 in STATUS.md).
+- **Format:** SEG-Y revision 0 or 1, readable by ObsPy. Samples are IEEE or IBM floating point.
+  The extension is `.sgy` or `.segy`.
+- **Content:** one shot gather per file. Files holding several shots are an open question (Q-003
+  in STATUS.md).
 - **Survey type:** 2D. Receivers lie along one profile; coordinates off the line are projected onto
   it.
 - **Geometry** must be in the standard trace headers:
@@ -71,7 +88,7 @@ Copy-Item ..\forward-modelling-seismic\runs\<run folder>\segy\flat_two_layer.* d
 | Receiver group X, Y | 81–84, 85–88 | Same |
 | Coordinate units | 89–90 | 1 = length (metres) |
 | Delay recording time | 109–110 | ms. Time of the first sample after the shot; negative when recording starts before the shot |
-| Number of samples, sample interval | 115–116, 117–118 | µs; also in the binary header (bytes 3221–3222 and 3217–3218) |
+| Number of samples; sample interval | 115–116; 117–118 | The interval is in µs. Both are also in the binary header (bytes 3221–3222; 3217–3218) |
 
 - **Dead traces:** mark them with trace identification code 2 if you know them. Trace QC also
   flags all-zero and flat traces.
@@ -79,18 +96,13 @@ Copy-Item ..\forward-modelling-seismic\runs\<run folder>\segy\flat_two_layer.* d
 
 ## Reference first-break times
 
-Reference times are optional, for accuracy evaluation, and supplied later. Accuracy is evaluated
-by comparing sepick's picks with these times. Without them sepick still picks, but it can report
-only coverage and runtime.
+Reference times are optional. They are used to evaluate accuracy, by comparing sepick's picks with
+them. Without them, sepick still picks, but it can report only coverage and runtime.
 
-Provide one CSV file per SEG-Y file, named `<seismic file name>.firstbreaks.csv` and placed next to
-the SEG-Y file. The recommended format is version 1:
+Provide one CSV file per SEG-Y file, named and placed as described above. This is format version 1,
+and it is the format forward-modelling-seismic writes (values illustrative):
 
 ```csv
-# sepick reference first breaks, format 1
-# time_origin: source origin time (t = 0 at the shot), not the first sample
-# time_definition: kinematic first-arrival travel time
-# source: eikonal solver <name and version>, grid spacing 1 m
 shot_id,receiver_id,first_break_ms
 1,1,152.413
 1,2,148.027
@@ -108,26 +120,37 @@ Rules:
 - **CSV layout:** comma-separated, UTF-8, one header row. Use a dot as the decimal separator,
   whatever the computer's regional settings; spreadsheet programs in some locales write `;` and
   `,` instead.
-- **Comment lines** start with `#` and come before the header. They should say at least:
-  - `time_origin`: what t = 0 is;
-  - `time_definition`: which instant the times mark (see below);
-  - `source`: how the times were produced, such as the solver and grid, an analytic formula, or
-    manual picking.
 - **One row per trace.** Each (`shot_id`, `receiver_id`) pair must exist in the SEG-Y file. A row
   for a trace that is not in the file is an error. A trace without a row has no reference time.
 - **Times** are given to at least 0.001 ms (three decimals). They are relative to the source
   origin time, **not to the first sample**. The two differ whenever the delay recording time is
-  non-zero; forward-modelling gathers, for example, start at −100 ms.
+  non-zero; forward-modelling gathers, for example, start before the shot.
 - **Optional columns** are allowed and ignored by the evaluation. For example, a signed `offset_m`
-  helps a quick check by eye.
+  helps a quick check by eye, and forward-modelling-seismic adds `waveform_onset_ms`, the visible
+  onset on its simulated trace.
+- **Provenance:** record what the times are and how they were produced:
+  - `time_definition`: which instant they mark (see below);
+  - `source`: for example the solver and its grid, an analytic formula, or manual picking.
 
-**Which instant?** Picks mark where the waveform visibly begins. Travel times from an eikonal
-solver, a ray tracer or an analytic formula mark when the wavefront arrives:
+  Put this in the dataset's record (such as the generator's `.yaml`) or in optional comment lines
+  before the header row:
+
+  ```csv
+  # sepick reference first breaks, format 1
+  # time_definition: kinematic first-arrival travel time
+  # source: eikonal solver <name and version>, grid spacing 1 m
+  shot_id,receiver_id,first_break_ms
+  ```
+
+### Which instant a reference time marks
+
+Picks mark where the waveform visibly begins. Travel times from an eikonal solver, a ray tracer or
+an analytic formula mark when the wavefront arrives:
 - with a minimum-phase (causal) wavelet, the visible onset starts at that time;
 - with a zero-phase wavelet such as a Ricker, energy starts noticeably earlier.
 
-State the kind of time in `time_definition`. The evaluation accounts for it (Q-004 in STATUS.md),
-rather than tuning the picker to absorb the difference.
+The evaluation accounts for this difference (Q-004 in STATUS.md), rather than tuning the picker to
+absorb it.
 
 **Why this format.** The file is plain CSV keyed by the same IDs as the SEG-Y headers. These are
 the same key columns sepick uses for its picks (V5 §15), so picks and references join row by row,

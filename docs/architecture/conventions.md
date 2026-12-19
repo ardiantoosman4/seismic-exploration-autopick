@@ -1,21 +1,13 @@
-# Conventions: data, outputs, configuration and runs
+# Conventions: outputs, configuration and runs
 
-Symbols and sign conventions are in [notation.md](../research/notation.md). Input file placement
-and formats are in [data/README.md](../../data/README.md). The decisions behind both pages are
-[S-003](../decisions/S-003-data-figure-evidence-policy.md) and
+Units, signs and the time origin are in [notation.md](../research/notation.md). Input file
+placement and formats are in [data/README.md](../../data/README.md). The decisions behind these
+conventions are [S-003](../decisions/S-003-data-figure-evidence-policy.md) and
 [S-004](../decisions/S-004-conventions.md).
-
-## Units and time
-
-- Code works in SI units: m, s, m/s, s/m.
-- Files store times in **milliseconds after the source origin time**.
-- Times are always relative to the source origin time. The reader converts the SEG-Y delay
-  recording time into the time of the first sample, and that time may be negative.
-- Coordinates are projected coordinates in metres. Elevations are positive up.
 
 ## Picks output (V5 §15)
 
-The output is one CSV file per input SEG-Y file, with one row per trace:
+The output is one CSV file per input SEG-Y file, with one row per trace (values illustrative):
 
 ```csv
 shot_id,receiver_id,source_x,source_y,source_z,receiver_x,receiver_y,receiver_z,first_break_ms,validity
@@ -26,8 +18,8 @@ shot_id,receiver_id,source_x,source_y,source_z,receiver_x,receiver_y,receiver_z,
 - `source_z` and `receiver_z` are elevations. The source elevation is the surface elevation at the
   source minus the source depth.
 - `validity` is `accepted` or `NULL`. A NULL row has an empty `first_break_ms` (V5 §9.5).
-- The key columns `shot_id` and `receiver_id` are the same as in reference files, so picks and
-  references join row by row.
+- The key columns `shot_id` and `receiver_id` are those of the reference files
+  ([data/README.md](../../data/README.md#reference-first-break-times)).
 
 ## Configuration
 

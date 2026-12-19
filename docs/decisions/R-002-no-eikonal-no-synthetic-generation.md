@@ -47,8 +47,15 @@ Owner decision, 2026-12-19.
   validation".
 - **Accuracy metrics** wait for reference files. Until then, only coverage and runtime can be
   reported.
-- **V5 sections affected:** §4.3; §11.2 ($\hat p_z$); §13.1–§13.3; §16 (eikonal row,
-  `simulation/`, notebooks 02 and 03); §17 Milestones 2–4; §19 (synthetic validation); §20.1;
-  §21 (Experiment 01).
+- **V5 sections affected:**
+  - the introduction's first principle ("Let the eikonal experiment determine …");
+  - §4.3; in §4.4, the eikonal condition on C1 and the decision-rule table;
+  - §11.2 ($\hat p_z$);
+  - §13.1–§13.3; §13.4, whose traces are not constructed here;
+  - §16 (eikonal row, `simulation/`, notebooks 02 and 03);
+  - §17 Milestones 2–4;
+  - §18 Contribution 2 (validation against eikonal gradients);
+  - §19 rows "Vertical slowness" and "Synthetic validation";
+  - §20.1; §21 (Experiment 01).
 - **Limitation:** kinematic validation no longer covers arbitrary topography with travel-time
   fields; see [limitations.md](../research/limitations.md).

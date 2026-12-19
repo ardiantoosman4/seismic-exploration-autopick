@@ -1,12 +1,3 @@
-# Keep LF line endings on macOS and Windows (S-001).
+# Keep LF line endings on macOS and Windows (S-001). Git detects binary files itself, and
+# data and figure formats are not tracked at all (.gitignore).
 * text=auto eol=lf
-
-# Binary formats
-*.sgy binary
-*.segy binary
-*.su binary
-*.npy binary
-*.npz binary
-*.png binary
-*.jpg binary
-*.pdf binary

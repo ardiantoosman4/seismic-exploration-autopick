@@ -1,15 +1,18 @@
-# Notation and sign conventions
+# Notation, units and sign conventions
 
-This is the single home for symbols, units, sign conventions and the names used in code. The
-definitions follow [Research Plan V5](research-plan-v5.md); the conventions follow decision
-[S-004](../decisions/S-004-conventions.md).
+This is the single home for symbols, units, sign conventions, the time origin and the names used
+in code. The definitions follow [Research Plan V5](research-plan-v5.md); the conventions follow
+decision [S-004](../decisions/S-004-conventions.md).
 
-## Sign conventions
+## Units, signs and time
 
-- **Elevation** $z$ is positive upward, in metres, as stored in the SEG-Y headers.
+- **Units.** Code uses SI units: m, s, m/s, s/m. Files store times in milliseconds.
+- **Coordinates** are projected coordinates in metres, as stored in the SEG-Y headers.
+- **Elevation** $z$ is positive upward, in metres.
 - **Profile coordinate.** Each receiver and the source get a coordinate along the 2D line, in
   metres. Field coordinates (X, Y) are projected onto the line. The coordinate increases in the
-  direction of increasing receiver order. Output offsets are signed by this coordinate.
+  direction of increasing receiver order. Signed offsets in plots and reports use this
+  coordinate.
 - **Branches.** Receivers on each side of the shot form a branch, and each branch is processed
   outward from the shot (V5 §3). Within a branch, V5's $u_j$ is the **horizontal distance from the
   shot**, so $\Delta u_j=u_j-u_{j-1}>0$ and $p_x\geq 0$ on both branches. One slowness grid serves
@@ -19,7 +22,8 @@ definitions follow [Research Plan V5](research-plan-v5.md); the conventions foll
 - **Vertical slowness** $p_z=\partial T/\partial z$. It is positive when travel time grows with
   elevation, as it does for refracted arrivals that emerge upward.
 - **Time** is measured from the source origin time ($t=0$ at the shot), never from the first sample
-  of a trace. SEG-Y delays can be negative. Code uses seconds. Files use milliseconds.
+  of a trace. The SEG-Y delay recording time gives the time of the first sample, which is negative
+  when recording starts before the shot.
 
 ## Symbols
 

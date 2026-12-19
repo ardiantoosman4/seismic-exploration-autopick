@@ -17,7 +17,7 @@ V5 fixes elevation positive up and $\Delta z_j=z_j-z_{j-1}$, with each branch pr
 
 - **Coordinates:**
   - projected coordinates in metres; elevation positive up;
-  - a signed profile coordinate along the line, used for signed output offsets;
+  - a signed profile coordinate along the line, used for signed offsets in plots and reports;
   - within a branch, $u$ is the horizontal distance from the shot, so $\Delta u>0$ and $p_x\geq0$
     on both branches ([notation.md](../research/notation.md)).
 - **Time:**
@@ -48,5 +48,5 @@ V5 §3, §14.1 and §15. The owner delegated the open choices on 2026-12-19.
 
 - The geometry code converts between profile coordinates and per-branch distances in one place
   (`io/geometry.py`).
-- Every reference file must state its time origin. Files keyed to the first sample must be
-  converted before use.
+- The reference-file format fixes the time origin: milliseconds after the source origin time.
+  Times measured from the first sample must be converted before they go into a reference file.

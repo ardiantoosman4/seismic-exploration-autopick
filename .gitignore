@@ -51,10 +51,12 @@ desktop.ini
 *.local.yaml
 .claude/settings.local.json
 
-# --- Data: never committed (only data/README.md and the .gitkeep files are) --
-/data/synthetic/*
-/data/real/*
-/data/processed/*
+# --- Data: never committed. Tracked exceptions: data/README.md, data/catalog.yaml
+# --- (from M4) and the .gitkeep files of the three data folders.
+/data/**
+!/data/**/
+!/data/README.md
+!/data/catalog.yaml
 !/data/*/.gitkeep
 
 # Safety net: seismic and array formats anywhere in the tree

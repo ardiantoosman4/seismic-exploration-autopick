@@ -9,15 +9,14 @@
 >   listed below.
 >
 > **Superseded or deferred parts.** Where a later decision conflicts with this text, the decision
-> wins:
+> wins. Each record lists the sections it affects:
 > - [R-002](../decisions/R-002-no-eikonal-no-synthetic-generation.md): this repository runs no
 >   eikonal simulation and generates no synthetic waveforms; it processes provided SEG-Y gathers.
->   This affects §4.3, the $\hat p_z$ strategy in §11.2, §13.1–§13.3, the eikonal row and
->   `simulation/` in §16, Milestones 2–4 in §17, "Synthetic validation" in §19, §20.1 and §21.
->   The current milestone definitions are in [STATUS.md](../../STATUS.md).
-> - [R-003](../decisions/R-003-unet-benchmark-deferred.md): the U-Net benchmark (§12, §16, §17
->   Milestone 10) is implemented later.
+> - [R-003](../decisions/R-003-unet-benchmark-deferred.md): the U-Net benchmark is implemented
+>   later.
 > - [S-002](../decisions/S-002-architecture.md): the repository layout in §16 is adapted.
+>
+> The current milestone definitions are in [STATUS.md](../../STATUS.md).
 >
 > **Restored symbols.** These were lost in the copied text and restored from context. Please check
 > them against the original.

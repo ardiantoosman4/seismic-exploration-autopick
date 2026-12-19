@@ -2,8 +2,8 @@
 
 **Updated:** 2026-12-19 · **Active milestone:** M1, Geometry validation (next task: SEG-Y reader)
 
-This is the only file that records progress. The milestones follow Research Plan V5 §17, as
-changed by [R-002](docs/decisions/R-002-no-eikonal-no-synthetic-generation.md) (no eikonal
+This is the only file that records milestone progress and what has been validated. The
+milestones and phases follow Research Plan V5 §17, as changed by [R-002](docs/decisions/R-002-no-eikonal-no-synthetic-generation.md) (no eikonal
 simulation, no synthetic waveform generation) and
 [R-003](docs/decisions/R-003-unet-benchmark-deferred.md) (U-Net later).
 
@@ -40,38 +40,34 @@ same commit as the work it describes.
    - move the question to the *Decision–evidence map* with a link to that record.
 7. Results are never edited after the fact. A superseded run is marked as superseded and linked
    to the run that replaces it.
-8. Every task ends with a report: files changed, commands run, test results, STATUS changes and
-   open issues.
 
 ## Snapshot
 
 - **Done:** project scaffold (layout, uv environment, documentation, decision records,
   import-rule tests). This is not a milestone.
 - **Now:** nothing in progress.
-- **Next:** M1:
-  1. the SEG-Y reader (`io/segy_reader.py`);
-  2. acquisition geometry (`io/geometry.py`);
-  3. the three moveout formulations;
-  4. the `geometry_validation` experiment.
-- **Blocked:** accuracy metrics (the data part of M3, and M5–M11) wait for reference
-  first-break files, which the owner will supply later (Q-002).
+- **Next:** M1, starting with the SEG-Y reader (deliverables below).
+- **Data on hand (local, not committed):** `data/synthetic/flat_two_layer_minimum_phase/`, one
+  forward-modelling gather with closed-form reference first breaks (Q-002).
+- **Blocked:** accuracy metrics on non-flat and real gathers wait for reference first-break files
+  (Q-002).
 
 ## Milestones
 
 | ID | Phase | Milestone | Status | Evidence | Updated |
 |---|---|---|---|---|---|
-| M1 | 1 Geometry and kinematics | Geometry validation | Not started | — | 2026-12-19 |
-| M2 | 1 Geometry and kinematics | Eikonal simulation | Dropped ([R-002](docs/decisions/R-002-no-eikonal-no-synthetic-generation.md)) | — | 2026-12-19 |
-| M3 | 1 Geometry and kinematics | Vertical-slowness model selection (C1/C2/C3) | Not started | — | 2026-12-19 |
-| M4 | 1 Geometry and kinematics | Dataset preparation | Not started | — | 2026-12-19 |
+| M1 | 1 Establish the physics | Geometry validation | Not started | — | 2026-12-19 |
+| M2 | 1 Establish the physics | Eikonal simulation | Dropped ([R-002](docs/decisions/R-002-no-eikonal-no-synthetic-generation.md)) | — | 2026-12-19 |
+| M3 | 1 Establish the physics | Vertical-slowness model selection (C1/C2/C3) | Not started | — | 2026-12-19 |
+| M4 | 2 Develop the picker | Dataset preparation | Not started | — | 2026-12-19 |
 | M5 | 2 Develop the picker | Single-trace onset detection | Not started | — | 2026-12-19 |
 | M6 | 2 Develop the picker | First-arrival preference | Not started | — | 2026-12-19 |
 | M7 | 2 Develop the picker | Elevation-aware slant stack | Not started | — | 2026-12-19 |
 | M8 | 2 Develop the picker | Kinematic DP and gap bridging | Not started | — | 2026-12-19 |
-| M9 | 3 Research validity | Performance and parameter sensitivity | Not started | — | 2026-12-19 |
-| M10 | 3 Research validity | Benchmarking | Not started | — | 2026-12-19 |
-| M11 | 3 Research validity | Real seismic validation | Not started | — | 2026-12-19 |
-| M12 | 3 Research validity | Scientific analysis and publication | Not started | — | 2026-12-19 |
+| M9 | 3 Establish research validity | Performance and parameter sensitivity | Not started | — | 2026-12-19 |
+| M10 | 3 Establish research validity | Benchmarking | Not started | — | 2026-12-19 |
+| M11 | 3 Establish research validity | Real seismic validation | Not started | — | 2026-12-19 |
+| M12 | 3 Establish research validity | Scientific analysis and publication | Not started | — | 2026-12-19 |
 
 ## Milestone details
 
@@ -85,6 +81,7 @@ same commit as the work it describes.
   - `io/segy_reader.py`, `io/geometry.py`;
   - `kinematics/horizontal_moveout.py`, `arc_length_moveout.py`, `signed_moveout.py` and
     `analytic.py`;
+  - `experiment.py` (configs, run folders, manifests) and `plotting.py`;
   - the `geometry_validation` experiment and its report.
 - **Acceptance criteria:**
   - [ ] The reader returns:
@@ -99,10 +96,9 @@ same commit as the work it describes.
     source at x = 200 m.
   - [ ] Geometry tests pass for split spread, end-on spread, irregular spacing, dead receivers
     kept in place, and sloping surfaces. They cover ordering, branches, and signed Δu and Δz.
-  - [ ] The report compares the increments predicted by each formulation with the exact
-    increments of the closed-form direct-wave and head-wave times. It covers flat, uniform-slope,
-    undulating and ridge-and-valley surfaces, per branch and across the crossover
-    ([kinematics.md](docs/research/kinematics.md)).
+  - [ ] The report carries out the comparison designed in
+    [kinematics.md §3](docs/research/kinematics.md#3-milestone-1-comparison-design): each
+    formulation's predicted increments against the exact closed-form increments.
 - **Experiments and docs:** `docs/experiments/geometry_validation/` (created when the milestone
   starts); [docs/research/kinematics.md](docs/research/kinematics.md).
 - **Evidence:** none yet.
@@ -123,9 +119,8 @@ same commit as the work it describes.
   part); a research decision record that selects the model.
 - **Acceptance criteria:**
   - [ ] The way $\hat p_z$ is obtained without an eikonal solver is decided and recorded (Q-001).
-  - [ ] Analytic cases (from M1): travel time, $p_x$, $p_z$ and kinematic residual versus offset
-    for each surface scenario, with the crossover marked. C1 and C2 residuals are reported per
-    regime.
+  - [ ] Analytic cases: the M1 comparison reports C1 and C2 residuals per regime, with the
+    crossover marked.
   - [ ] Provided gathers with reference times: the residual between predicted and reference
     increments is reported for C1 and C2, per branch.
   - [ ] The V5 §4.4 decision rule is applied, including "highly irregular gradient → reassess the
@@ -144,7 +139,7 @@ same commit as the work it describes.
 - **Deliverables:**
   - `data/catalog.yaml`, metadata only, committed. It lists each gather with its scenario, its
     reference file, its split and the SHA-256 hash of the file;
-  - `io/picks.py`, which reads reference files and writes picks.
+  - `io/picks.py`: reading reference files.
 - **Acceptance criteria:**
   - [ ] Every catalogued gather reads through `io/segy_reader.py`, and its hash is recorded.
   - [ ] Reference files in the [data/README.md](data/README.md) format are read and joined to
@@ -161,7 +156,7 @@ same commit as the work it describes.
 - **Objective:** the Gaussian variance-change onset likelihood $\Lambda_{\text{single},j}(t)$
   (V5 §5), with filtering, envelope and trace QC.
 - **Deliverables:** `preprocessing/filtering.py`, `trace_qc.py`, `envelope.py`;
-  `likelihood/single_trace.py`; `configs/baseline.yaml`.
+  `likelihood/single_trace.py`; `evaluation/accuracy.py`, `coverage.py`; `configs/baseline.yaml`.
 - **Acceptance criteria:**
   - [ ] Unit test: on a trace with a known variance change, the likelihood peaks at that change.
   - [ ] Trace QC flags dead traces (SEG-Y trace ID 2, all-zero or flat traces), checked against
@@ -175,7 +170,8 @@ same commit as the work it describes.
 - **Status:** Not started.
 - **Objective:** the normalized evidence $L_j$, persistence $G_j$ and cumulative penalty
   $\Phi_{\text{pre},j}$ (V5 §6), tested before they are integrated into the DP.
-- **Deliverables:** `likelihood/onset_persistence.py`; the `shingling` experiment.
+- **Deliverables:** `likelihood/onset_persistence.py`; `evaluation/shingling.py`; the `shingling`
+  experiment.
 - **Acceptance criteria:**
   - [ ] The first-arrival identification rate (FAR) and the later-phase rate are reported with
     and without the penalty, on gathers with strong later phases.
@@ -203,7 +199,8 @@ same commit as the work it describes.
 - **Objective:** a Viterbi picker over $s_j=(t_j,p_{x,j})$ with Huber transition costs,
   crossover handling and gap bridging (V5 §8–§10).
 - **Deliverables:** `inference/` (state space, transitions, gap bridging, Viterbi,
-  backtracking); `picking/` (first break, pick validation).
+  backtracking); `picking/` (first break, pick validation); writing picks in `io/picks.py`;
+  `evaluation/runtime.py`.
 - **Acceptance criteria:**
   - [ ] Viterbi equals the brute-force minimum on small problems.
   - [ ] Transitions are banded. Runtime and memory are measured; Numba is added only where
@@ -222,6 +219,7 @@ same commit as the work it describes.
 - **Objective:** measure performance per scenario and parameter stability, then freeze the
   configuration (V5 §11, §13, §14).
 - **Deliverables:**
+  - `evaluation/topography.py`, `sensitivity.py`;
   - the experiments `flat_topography`, `uniform_slope`, `undulating_topography`, `crossover`,
     `shingling`, `dead_receivers` and `parameter_sensitivity`;
   - a frozen configuration.
@@ -239,7 +237,8 @@ same commit as the work it describes.
 - **Status:** Not started.
 - **Objective:** compare with conventional methods and run ablations on the same gathers and
   metrics (V5 §12).
-- **Deliverables:** `benchmarks/sta_lta.py`, `aic.py`, `slant_stack.py`.
+- **Deliverables:** `benchmarks/sta_lta.py`, `aic.py`, `slant_stack.py`; the `benchmarking`
+  experiment.
 - **Acceptance criteria:**
   - [ ] STA/LTA, AIC and slant-stack-only are run on the same gathers and metrics as the picker.
   - [ ] Ablations are run on the same gathers and metrics: single-trace onset, horizontal-only
@@ -252,6 +251,7 @@ same commit as the work it describes.
 - **Status:** Not started. Needs real gathers and manually verified picks.
 - **Objective:** apply the frozen configuration to field data, with no tuning per gather
   (V5 §11.4).
+- **Deliverables:** the `real_data` experiment.
 - **Acceptance criteria:**
   - [ ] Picks are compared with manually verified first breaks.
   - [ ] Real data and figures stay local; only metrics are committed
@@ -271,9 +271,9 @@ same commit as the work it describes.
 | ID | Question | Blocks | Resolved by |
 |---|---|---|---|
 | Q-001 | How to obtain $\hat p_z$ without an eikonal solver. The proposal in [kinematics.md](docs/research/kinematics.md) §5 derives it from each gather's direct-wave and refracted apparent slownesses. | M3 | M1 analytic results, then the owner |
-| Q-002 | Reference first-break files for the provided gathers | Accuracy metrics in M3 and M5–M11 | The owner supplies the files ([format](data/README.md#reference-first-break-times)) |
+| Q-002 | Reference first-break files for the provided gathers ([format](data/README.md#reference-first-break-times)). Flat synthetic models: forward-modelling-seismic writes `<gather>.firstbreaks.csv` with closed-form first arrivals (its D-016, provisional, 2026-12-19). Non-flat models wait for its Phase 11 travel-time solver. Real gathers: no source yet. | Accuracy metrics in M3 and M5–M11 on non-flat and real gathers | forward-modelling-seismic Phase 11 (non-flat synthetic); the owner (real) |
 | Q-003 | SEG-Y files with several shots: group traces by field record number | Real data (M11) | The owner, once the real-data format is known |
-| Q-004 | Which instant a reference time marks (the wavefront travel time, or the visible onset of the wavelet), and how the evaluation accounts for it | Accuracy comparisons | The owner, with M4 |
+| Q-004 | Which instant a reference time marks (the wavefront travel time, or the visible onset of the wavelet), and how the evaluation accounts for it. The forward-modelling files carry both: `first_break_ms` (kinematic) and `waveform_onset_ms`, whose measured lag is in that project's D-016. | Accuracy comparisons | The owner, with M4 |
 | Q-005 | How the V5 §9.4 gap-dependent tolerances apply under Option A, where every transition links adjacent receivers | M8 | M8 design |
 
 ## Decision–evidence map
@@ -283,7 +283,7 @@ same commit as the work it describes.
 | [R-001](docs/decisions/R-001-research-scope-v5.md) Research scope follows V5 | Research | [Research Plan V5](docs/research/research-plan-v5.md) | 2026-12-19 |
 | [R-002](docs/decisions/R-002-no-eikonal-no-synthetic-generation.md) No eikonal, no synthetic generation | Research | Owner decision | 2026-12-19 |
 | [R-003](docs/decisions/R-003-unet-benchmark-deferred.md) U-Net later | Research | Owner decision | 2026-12-19 |
-| [S-001](docs/decisions/S-001-environment.md) to [S-005](docs/decisions/S-005-git-workflow.md) | Software | Owner approval of the project plan | 2026-12-19 |
+| [S-001](docs/decisions/S-001-environment.md) to [S-005](docs/decisions/S-005-git-workflow.md) | Software | Owner decisions and approval of the project plan (each record's Evidence section) | 2026-12-19 |
 
 ## Status history
 
