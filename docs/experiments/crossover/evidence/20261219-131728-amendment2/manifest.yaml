@@ -1,0 +1,31 @@
+experiment: crossover
+run: 20261219-131728-amendment2
+command:
+- run.py
+git:
+  commit: d2aa2930251292f24a457148de925940736d4556
+  dirty: false
+versions:
+  sepick: 0.1.0
+  python: 3.11.17
+  numpy: 2.4.6
+  scipy: 1.17.1
+  obspy: 1.5.2
+  matplotlib: 3.11.2
+  pydantic: 2.14.4
+  pyyaml: 6.0.5
+platform: macOS-26.6.2-arm64-arm-64bit
+inputs:
+- path: experiments/crossover/config.yaml
+  sha256: 50e009c2fc9ad7a95b3fe2c308b25377519457d185de0354826102b7e9340ce7
+- path: data/synthetic/flat_two_layer_minimum_phase/flat_two_layer_minimum_phase.sgy
+  sha256: d8ffb0049d8cd0c8085f68c4f513b7379ee5e166f8168b704d90898e2a4a782e
+- path: data/synthetic/flat_two_layer_minimum_phase/flat_two_layer_minimum_phase.firstbreaks.csv
+  sha256: 2ffcfcb89c3352304844ccfd10b451c7344b3e46f89820938ad4f7a1880545c2
+- path: data/synthetic/topo_dip_undulating/topo_dip_undulating.sgy
+  sha256: 5db5fb60673a61e4a56232c1f203d7f7b65972a634741cb76068c448c0d2f9ea
+- path: data/synthetic/topo_dip_undulating/topo_dip_undulating.firstbreaks.csv
+  sha256: 151e49abf35eddafb43a11bd2e9dbfefcc9c79ffb441ba73d68260993de89440
+seeds: {}
+started: '2026-12-19T13:17:28+07:00'
+finished: '2026-12-19T13:17:31+07:00'

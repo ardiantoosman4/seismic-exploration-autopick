@@ -1,7 +1,7 @@
 # Project Status
 
 **Updated:** 2026-12-19 · **Active milestone:** M3, Vertical-slowness model selection (next
-task: run amendment 2 of `crossover` from a clean tree, promote it and report it)
+task: the R- decision that selects C3b, R-006, for the owner to approve)
 
 This is the only file that records milestone progress and what has been validated. The
 milestones and phases follow Research Plan V5 §17, as changed by [R-002](docs/decisions/R-002-no-eikonal-no-synthetic-generation.md) (no eikonal
@@ -56,10 +56,10 @@ same commit as the work it describes.
   rule. The owner then decided [amendment 2](docs/experiments/crossover/README.md#amendment-2-non-flat-provided-gathers) ([R-005](docs/decisions/R-005-crossover-amendment-non-flat-reference.md)): the non-flat
   gather `topo_dip_undulating`, scored with the reference travel-time gradient and path kinds.
   A first run skipped the gather's all-direct right branch, so the owner decided
-  [deviation 1](docs/experiments/crossover/README.md#deviation-1-from-amendment-2): such a branch is scored with $\hat v_1$ alone.
-- **Next:**
-  1. run amendment 2 from a clean tree, promote it and report it;
-  2. the R- decision that selects the model (Q-001, R-006), for the owner to approve.
+  [deviation 1](docs/experiments/crossover/README.md#deviation-1-from-amendment-2): such a branch is scored with $\hat v_1$ alone. Its promoted run
+  `20261219-131728-amendment2` ([results](docs/experiments/crossover/README.md#results-of-amendment-2)) shows C3b fitting every direct and refracted
+  regime of both branches.
+- **Next:** the R- decision that selects the model (Q-001, R-006), for the owner to approve.
 - **Data on hand (local, not committed):**
   - `data/synthetic/flat_two_layer_minimum_phase/`, a flat forward-modelling gather with
     closed-form reference first breaks;
@@ -154,12 +154,14 @@ same commit as the work it describes.
     crossover marked. Evidence: [geometry_validation results](docs/experiments/geometry_validation/README.md#results), run
     `20261219-111619-baseline` (commit `e8265f0`). There, C1 is the best constant and C2 uses the
     true regime values; `crossover` repeats this with estimated values.
-  - [ ] Provided gathers with reference times: the residual between predicted and reference
+  - [x] Provided gathers with reference times: the residual between predicted and reference
     increments is reported for C1 and C2, per branch. The only such gather is flat, where every
     model predicts the same increments; a meaningful test needs non-flat gathers (Q-002).
     Progress: reported for that gather's right branch ([provided gather](docs/experiments/crossover/README.md#provided-gather));
     its left branch cannot be assessed. [Amendment 2](docs/experiments/crossover/README.md#amendment-2-non-flat-provided-gathers) ([R-005](docs/decisions/R-005-crossover-amendment-non-flat-reference.md)) adds the
-    non-flat `topo_dip_undulating`, with [deviation 1](docs/experiments/crossover/README.md#deviation-1-from-amendment-2); its evidence run is next.
+    non-flat `topo_dip_undulating`, with [deviation 1](docs/experiments/crossover/README.md#deviation-1-from-amendment-2). Evidence: reported per branch
+    and regime ([results of amendment 2](docs/experiments/crossover/README.md#results-of-amendment-2), run [`20261219-131728-amendment2`](docs/experiments/crossover/evidence/20261219-131728-amendment2/), commit
+    `d2aa293`). Real gathers still have no reference times (Q-002).
   - [x] The V5 §4.4 decision rule is applied, including "highly irregular gradient → reassess the
     local linear formulation". C3 is evaluated only if C1 and C2 fail. Evidence: applied to C1,
     C2a and C2b ([decision rule](docs/experiments/crossover/README.md#the-decision-rule)); none passes. The owner then added the
@@ -169,20 +171,24 @@ same commit as the work it describes.
   - [ ] The selected model is recorded as an R- decision, with links to the evidence.
 - **Experiments and docs:** [crossover](docs/experiments/crossover/README.md) (design approved 2026-12-19; reported;
   [amendment 1](docs/experiments/crossover/README.md#amendment-1-candidate-c3b-and-robustness-on-direct-pairs) decided 2026-12-19, reported;
-  [amendment 2](docs/experiments/crossover/README.md#amendment-2-non-flat-provided-gathers) decided 2026-12-19, with [deviation 1](docs/experiments/crossover/README.md#deviation-1-from-amendment-2), not yet run);
+  [amendment 2](docs/experiments/crossover/README.md#amendment-2-non-flat-provided-gathers) decided 2026-12-19, with [deviation 1](docs/experiments/crossover/README.md#deviation-1-from-amendment-2), reported);
   [kinematics.md §5](docs/research/kinematics.md#5-obtaining-the-vertical-slowness-without-an-eikonal-solver-options-for-q-001)
   (the Q-001 options).
 - **Evidence:** the analytic criterion above, and runs
   [`20261219-113729-baseline`](docs/experiments/crossover/evidence/20261219-113729-baseline/) (commit `5545efe`) and
-  [`20261219-114858-amendment1`](docs/experiments/crossover/evidence/20261219-114858-amendment1/) (commit `f026da1`), both from a clean tree. The code is tested in
+  [`20261219-114858-amendment1`](docs/experiments/crossover/evidence/20261219-114858-amendment1/) (commit `f026da1`) and
+  [`20261219-131728-amendment2`](docs/experiments/crossover/evidence/20261219-131728-amendment2/) (commit `d2aa293`), all from a clean tree. The code is tested in
   `tests/test_vertical_slowness.py` and `tests/test_vertical_slowness_comparison.py`.
 - **Outstanding issues:**
   - On the flat gather, only the right branch can be assessed: the left branch ends 190 m from
     the shot, before the head wave arrives first.
-  - A check run on `topo_dip_undulating` (not evidence), with $p_x$ taken as the slope of the
-    times, found a crossover estimate on its right branch, where every first arrival is direct.
-    The estimate rule of kinematics.md §5.2 has no minimum slowness contrast. Amendment 2's
-    evidence run reports what the estimate does with the reference $p_x$.
+  - The estimate rule of kinematics.md §5.2 has no minimum slowness contrast between $1/v_1$
+    and $1/v_2$. With the reference $p_x$ it found no refraction on the all-direct right branch
+    of `topo_dip_undulating`, correctly ([results of amendment 2](docs/experiments/crossover/README.md#results-of-amendment-2)). The false crossover
+    seen earlier came from taking $p_x$ as the slope of the times. How the picker estimates its
+    parameters is decided in M7 or M8.
+  - Arrivals along the surface are a limit of the straight-ray models; steeper relief with such
+    arrivals is untested ([limitations.md](docs/research/limitations.md)).
 
 ### M4: Dataset preparation
 

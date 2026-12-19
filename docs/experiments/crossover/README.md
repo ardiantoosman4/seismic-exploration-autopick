@@ -2,8 +2,8 @@
 
 **Milestone:** M3 (kinematic part; the picking part follows in M8) · **Status:** Reported,
 with [amendment 1](#amendment-1-candidate-c3b-and-robustness-on-direct-pairs);
-[amendment 2](#amendment-2-non-flat-provided-gathers) approved, with
-[deviation 1](#deviation-1-from-amendment-2), not yet run ·
+[amendment 2](#amendment-2-non-flat-provided-gathers) and its
+[deviation 1](#deviation-1-from-amendment-2) ·
 **Design approved by owner:** 2026-12-19, with C1, C2a and C2b as candidates and C3e held back
 
 ## Objective
@@ -580,4 +580,122 @@ The last two are checked by comparing the two `metrics.json` files, and reported
 - **Unchanged:** the criteria, the hypotheses, the analytic part and every branch that has a
   refracted arrival. The evidence run must reproduce the left branch of run
   `20261219-131254-amendment2` exactly.
+
+### Results of amendment 2
+
+**Evidence:** run [`20261219-131728-amendment2`](evidence/20261219-131728-amendment2/), from commit
+`d2aa293` with a clean working tree (macOS). Every number below is in its `metrics.json` or is
+counted from it.
+
+The reference file of `topo_dip_undulating` is format 2, written by forward-modelling-seismic
+commit `800814c`. Its comments, copied into `metrics.json`, give these error estimates:
+- times: at most 0.0005 ms between adjacent receivers;
+- slowness: at most 0.000001 ms/m per component.
+
+**Validity of the run**
+
+| Check | Result | Limit | Passed |
+|---|---|---|---|
+| Signed formulation with the reference slowness, p95 of $\lvert r_j\rvert$: left branch, straight direct / refracted pairs | 0.0019 / 0.0041 ms | 0.25 ms | yes |
+| The same, right branch, straight direct pairs (it has no refracted pair) | 0.063 ms | 0.25 ms | yes |
+| Analytic part (every scenario statistic, fit summaries, decision) and flat gather, against run `20261219-114858-amendment1` | identical | identical | yes |
+| Left branch of `topo_dip_undulating`, against run `20261219-131254-amendment2` ([deviation 1](#deviation-1-from-amendment-2)) | identical | identical | yes |
+| The checks of the first run and of amendment 1 | as before | as before | yes |
+
+The analytic part is unchanged, so the decision rule still selects C3b.
+
+**Paths and parameter estimates**
+
+| Branch | Receivers | Straight direct | Direct along the surface | Refracted | $\hat v_1$ | $\hat v_2$ | $\hat u_c$ |
+|---|---|---|---|---|---|---|---|
+| Left | 100 | 72 | 19 | 9 | 1600.0 m/s | 2670 m/s | 1380 m |
+| Right | 100 | 17 | 83 | 0 | 1600.0 m/s | — | — |
+
+- **Left branch:**
+  - $\hat v_1$ equals the model's 1600 m/s.
+  - $\hat u_c$ is the first receiver whose reference path is refracted.
+  - $\hat v_2$ is the apparent velocity of the head wave shot up-dip, faster than the refractor's
+    2400 m/s. Since $p_{z,r}=\sqrt{1/\hat v_1^2-\hat p_x^2}$ in the top layer, it still gives the
+    reference $p_z$ on refracted pairs, to within $4\times10^{-10}$ s/m.
+- **Right branch:** it has no refracted arrival, so it is scored with $\hat v_1$ alone, and C1 is
+  not applicable ([deviation 1](#deviation-1-from-amendment-2)).
+- **Every pair has a regime:** no pair has a transmitted path or no label.
+
+**Residuals.** The 95th percentile of $\lvert r_j\rvert$ in ms:
+
+| Branch, pairs | Pairs | C1 | C2a | C2b | C3b | Reference slowness |
+|---|---|---|---|---|---|---|
+| Left, straight direct | 71 | 0.767 | 0.218 | 0.014 | 0.002 | 0.002 |
+| Left, direct along the surface | 19 | 0.563 | 0.065 | 0.067 | 0.068 | 0.0008 |
+| Left, refracted | 8 | 0.004 | 0.004 | 0.004 | 0.004 | 0.004 |
+| Left, crossover | 1 | 1.253 | 1.253 | 1.253 | 0.912 | 0.951 |
+| Right, straight direct | 16 | n/a | 0.148 | 0.029 | 0.063 | 0.063 |
+| Right, direct along the surface | 83 | n/a | 0.101 | 0.089 | 0.090 | 0.0007 |
+
+Within the 0.25 ms threshold: every model on every direct and refracted row, except C1 on direct
+pairs. The single crossover pair exceeds it for every model, and for the reference slowness too.
+
+**Where the residuals come from.** A model's residual is the reference-slowness residual plus
+$(\hat p_{z,j}-\bar p_{z,j}^{\,\text{ref}})\,\Delta z_j$. The vertical-slowness error, as a 95th
+percentile in s/m:
+
+| Pairs | C2a | C2b | C3b |
+|---|---|---|---|
+| Straight direct, left / right | $1.5\times10^{-4}$ / $1.4\times10^{-4}$ | $8.2\times10^{-6}$ / $4.6\times10^{-5}$ | $2\times10^{-8}$ / $4\times10^{-8}$ |
+| Along the surface, left / right | $5.2\times10^{-5}$ / $6.5\times10^{-5}$ | $5.4\times10^{-5}$ / $5.9\times10^{-5}$ | $5.4\times10^{-5}$ / $5.9\times10^{-5}$ |
+
+- **Straight pairs.** C3b's $\hat p_{z,j}$ is the reference value, so its residual is the
+  formulation's own linearisation error. That error is largest on the pair 15–30 m from the
+  shot, where $p_x$ changes fastest: 0.129 ms on the left and 0.173 ms on the right, for C3b and
+  the reference slowness alike. On the next pair it is already below 0.03 ms. On the right, C2b's error in $p_z$ partly cancels that
+  linearisation error. That is why its 95th percentile is the lower of the two.
+- **Along the surface.** There the ray runs along the ground, not straight from the source, and
+  every model's $\hat p_z$ is off by about $6\times10^{-5}$ s/m. Over steps of at most 1.6 m that
+  stays below 0.1 ms.
+
+**Against the hypotheses of amendment 2**
+
+1. **Confirmed.** C3b fits the straight direct pairs of both branches (0.002 and 0.063 ms) and the
+   refracted pairs of the left branch (0.004 ms). The right branch has no refracted pair.
+2. **Confirmed.** On pairs along the surface C3b's 95th percentile is 0.068 ms (left) and 0.090
+   ms (right), below the 0.15 ms predicted and the 0.12 ms geometric estimate.
+3. **Confirmed on the left; on the right the predicted error did not occur.**
+   - On the left, $\hat u_c$ is the first refracted receiver.
+   - On the right, the estimate with the reference $p_x$ found no refracted regime, which is
+     correct. The false crossover of the earlier check run came from taking $p_x$ as the slope
+     of the times. Deviation 1 was needed to score the branch at all.
+
+### Conclusions of amendment 2
+
+- **C3b holds on the non-flat gather.** It fits every direct and refracted regime of both
+  branches, including the 102 receivers whose first arrival runs along the surface. Only the one
+  pair that straddles the switch from direct to refracted wave misses, as it does for every model
+  and for the reference slowness itself.
+- **This gather does not separate C2a, C2b and C3b.** Its relief is gentle, with slopes of at
+  most 0.105, so every model except C1 fits. The analytic part, with steeper relief, is what
+  separates them.
+- **Arrivals along the surface are a limit of the straight-ray models.** There C3b's $\hat p_z$
+  is off by about $6\times10^{-5}$ s/m. That is harmless at these slopes, but the error grows
+  with the slope, and steeper relief with such arrivals is not tested
+  ([limitations.md](../../research/limitations.md)).
+- **With the true $p_x$ the estimates are exact.**
+  - $\hat v_1$ and $\hat u_c$ are exact.
+  - $\hat v_2$ is the apparent velocity up the dipping refractor, which keeps the refracted
+    $p_z$ exact.
+  - An all-direct branch is recognised as such.
+- **The scope of this evidence:**
+  - one synthetic gather and one shot;
+  - layers of constant velocity;
+  - forward-modelling outputs still labelled UNVALIDATED, although this test uses only the
+    gather's geometry and the solver's reference times.
+- **Next:** the R- decision that selects the model (R-006), for the owner.
+
+### Deviations from amendment 2
+
+- [Deviation 1](#deviation-1-from-amendment-2), decided by the owner before this run.
+- Two earlier runs are not evidence:
+  - run `20261219-131254-amendment2`, from a clean tree, which skipped the right branch;
+  - check run `20261219-131626-amendment2`, from the working tree with deviation 1.
+
+  Their `topo_dip_undulating` results equal this run's (the first run's on the left branch).
 
