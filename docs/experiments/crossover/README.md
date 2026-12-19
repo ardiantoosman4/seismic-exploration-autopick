@@ -1,8 +1,7 @@
 # crossover
 
-**Milestone:** M3 (kinematic part; the picking part follows in M8) · **Status:** Implemented;
-no promoted run yet · **Design approved by owner:** 2026-12-19, with C1, C2a and C2b as candidates
-and C3e held back
+**Milestone:** M3 (kinematic part; the picking part follows in M8) · **Status:** Reported ·
+**Design approved by owner:** 2026-12-19, with C1, C2a and C2b as candidates and C3e held back
 
 ## Objective
 
@@ -106,11 +105,209 @@ those branches.
 
 ## Results
 
-None yet.
+**Evidence:** run [`20261219-113729-baseline`](evidence/20261219-113729-baseline/), from commit
+`5545efe` with a clean working tree (macOS). Every number below is in its `metrics.json` or is
+counted from that file's `scenarios`. The run covered the 72 scenarios of `geometry_validation`,
+which hold 108 branches. The 12 figures (baseline scenarios) are in the local run folder only.
+
+### Validity of the run
+
+| Check | Result | Limit | Passed |
+|---|---|---|---|
+| C2b with exact parameters: largest $\lvert\hat p_z-p_z\rvert$ at receiver $j$ of usable direct and refracted pairs | 0 s/m | 10⁻¹² s/m | yes |
+| Surface A: largest difference between the models' increments, every case | 0 ms | 10⁻⁹ ms | yes |
+| Surface A: largest error of $\hat v_1$; $\hat v_2$; $\hat u_c$ | 0.0084 %; 0 %; 0 intervals | 0.1 %; 0.1 %; 1 interval | yes |
+
+In every branch the refracted receivers form a single run, so one crossover per branch describes
+the regimes, as the C2 models assume.
+
+### Parameter estimates
+
+Largest error over the 18 branches of each surface:
+
+| Surface | A | B1 | B2 | C1 | C2 | D |
+|---|---|---|---|---|---|---|
+| $\hat v_1$ | 0.0084 % | 0.063 % | 0.28 % | < 0.0001 % | 1.36 % | 0.0084 % |
+| $\hat v_2$ | 0 | 0 | 0 | 0 | 0 | 0 |
+| $\hat u_c$ (receiver intervals) | 0 | 0 | 0 | 0 | 0 | 0 |
+
+$\hat v_1=1/\max p_x$ can only be too high, since $p_x\le 1/v_1$. On C2 the only receivers with an
+exact direct arrival lie near the shot, where rays are steep, so the error is largest there.
+
+### Usable pairs
+
+As in `geometry_validation`, pairs whose ray leaves the top layer are excluded: 0 of 5102 pairs on
+A, B1 and B2; 1722 on C1; 1929 on C2; 479 on D. Usable direct-wave pairs per branch:
+
+| Surface | A | B1 | B2 | C1 | C2 | D |
+|---|---|---|---|---|---|---|
+| Usable direct pairs per branch | 46–234 | 41–244 | 33–260 | 3–59 | 1–28 | 27–234 |
+
+### Which model fits
+
+Branches where the 95th percentile of $\lvert r_j\rvert$ is at most 0.25 ms, out of 108 (direct;
+refracted), per parameter case (`fit_summary`):
+
+| Parameters | C1 | C2a | C2b |
+|---|---|---|---|
+| Exact | 51; 108 | 73; 108 | 101; 108 |
+| Estimated | 51; 108 | 73; 108 | 101; 108 |
+| $v_1$ × 0.95 | 46; 97 | 73; 97 | 101; 97 |
+| $v_1$ × 1.05 | 53; 99 | 73; 99 | 93; 99 |
+| $v_2$ × 0.95 | 53; 107 | 73; 107 | 101; 107 |
+| $v_2$ × 1.05 | 48; 108 | 73; 108 | 101; 108 |
+| $u_c$ two intervals nearer | 51; 108 | 71; 108 | 100; 108 |
+| $u_c$ two intervals farther | 51; 108 | 73; 108 | 101; 108 |
+
+Crossover pairs, reported but not counted, fit in 13 of 66 branches for every model and case
+(12 for C2a with $u_c$ farther).
+
+By surface, with estimated parameters, out of 18 branches (direct; refracted). In brackets, the
+fewest under any single perturbation, per regime (`fit_summary_by_surface`):
+
+| Surface | C1 | C2a | C2b |
+|---|---|---|---|
+| A | 18; 18 (18; 18) | 18; 18 (18; 18) | 18; 18 (18; 18) |
+| B1 | 15; 18 (15; 18) | 18; 18 (18; 18) | 18; 18 (18; 18) |
+| B2 | 10; 18 (5; 18) | 18; 18 (16; 18) | 18; 18 (17; 18) |
+| C1 | 0; 18 (0; 18) | 1; 18 (1; 18) | 18; 18 (18; 18) |
+| C2 | 0; 18 (0; 8) | 0; 18 (0; 8) | 11; 18 (3; 8) |
+| D | 8; 18 (8; 17) | 18; 18 (18; 17) | 18; 18 (18; 17) |
+
+95th percentile of $\lvert r_j\rvert$ in ms on the baseline with estimated parameters, the larger
+over the branches of both source positions:
+
+| Surface | A | B1 | B2 | C1 | C2 | D |
+|---|---|---|---|---|---|---|
+| Direct, C1 | 0.0006 | 0.108 | 0.280 | 0.777 | 2.970 | 1.984 |
+| Direct, C2a | 0.0006 | 0.023 | 0.075 | 0.448 | 2.404 | 0.067 |
+| Direct, C2b | 0.0006 | 0.0023 | 0.0065 | 0.063 | 0.473 | 0.0079 |
+| Refracted, every model | 0.0000 | 0.0001 | 0.0008 | 0.0000 | 0.020 | 0.0001 |
+| Crossover, every model | 1.305 | 0.998 | 1.120 | — | — | 1.305 |
+
+— : no usable crossover pair.
+
+### Where C2b misses
+
+With estimated parameters, C2b misses 7 branches, all direct and all on C2. With exact
+parameters it misses the same 7:
+
+| Scenarios (C2) | Branch | Usable direct pairs | p95, estimated (exact) |
+|---|---|---|---|
+| baseline, $v_2$ 2000, $v_2$ 4000, refractor 200 m; source at 2000 m | left | 3 | 0.473 (0.475) ms |
+| 5 m spacing; source at 2000 m | left | 7 | 0.305 (0.304) ms |
+| 25 m spacing; both sources | right | 5 | 0.762 (0.762) ms |
+
+Under the perturbations, C2b misses these further branches:
+
+| Perturbation | Direct | Refracted |
+|---|---|---|
+| $v_1$ × 0.95 | — | 11: 10 on C2; D, 25 m spacing, source at 0 m (0.363 ms) |
+| $v_1$ × 1.05 | 8, all right branches on C2 (0.291 ms) | 9: 8 on C2; the same D branch (0.339 ms) |
+| $v_2$ × 0.95 | — | 1: C2, 25 m spacing, left (0.397 ms) |
+| $v_2$ × 1.05 | — | — |
+| $u_c$ two intervals nearer | 1: B2, 25 m spacing, source at 0 m (0.363 ms) | — |
+| $u_c$ two intervals farther | — | — |
+
+The refracted misses under $v_1$ are shared by all three models, which use the same $p_{z,r}$ there.
+
+### Gradient regularity
+
+Over the receivers with an exact first arrival, the largest per branch (`gradient_regularity`):
+
+| Surface | A | B1 | B2 | C1 | C2 | D |
+|---|---|---|---|---|---|---|
+| Direct $p_z$: sign changes | 0 | 1 | 1 | 0 | 1 | 1 |
+| Direct $p_z$: range (ms/m) | 0.591 | 0.603 | 0.620 | 0.605 | 0.686 | 0.625 |
+
+The refracted $p_z$ is constant on every branch: range 0, no sign change.
+
+### The decision rule
+
+| Model | Estimated: direct; refracted | Worst perturbation: direct; refracted | Passes (≥ 95 %) | Robust (≥ 90 %) |
+|---|---|---|---|---|
+| C1 | 47.2 %; 100 % | 42.6 % ($v_1$ × 0.95); 89.8 % ($v_1$ × 0.95) | no | no |
+| C2a | 67.6 %; 100 % | 65.7 % ($u_c$ nearer); 89.8 % ($v_1$ × 0.95) | no | no |
+| C2b | 93.5 %; 100 % | 86.1 % ($v_1$ × 1.05); 89.8 % ($v_1$ × 0.95) | no | no |
+
+**No model is selected** (`decision_rule.selected` is null).
+
+Without surface C2, counted from `fit_summary_by_surface`: C2b fits 90 of 90 branches in each
+regime with estimated parameters, and at least 89 of 90 under every perturbation. C1 fits 51 and
+C2a 73 of the 90 direct branches.
+
+### Provided gather
+
+The flat gather has its shot at 200 m and one receiver at the shot (Q-006).
+
+- **Left branch skipped.** Its 20 receivers lie within 190 m of the shot and never see the head
+  wave first, so its parameters cannot be estimated.
+- **Right branch, 180 receivers.** The estimates are $\hat v_1$ = 1500.04 m/s,
+  $\hat v_2$ = 2500.00 m/s and $\hat u_c$ = 1180 m. On surface A, with the same model and source
+  elevation, the first refracted receiver is at 1180 m.
+- **The three models predict identical increments** (difference 0 ms), as $\Delta z=0$.
+- **Residuals against the reference increments** (every model):
+
+  | Regime | Pairs | p95 | Maximum |
+  |---|---|---|---|
+  | Direct | 116 | 0.0032 ms | 0.174 ms |
+  | Refracted | 62 | < 10⁻¹³ ms | 0.660 ms |
+  | Crossover | 1 | 0.653 ms | 0.653 ms |
+
+  The refracted maximum is consistent with the first refracted pair. There the central difference
+  straddles the jump in slowness: half the jump times half the interval,
+  $(1/1500-1/2500)\times 10/4$ s = 0.67 ms. `test_reference_branch_on_closed_form_times` shows the
+  same effect on closed-form times.
+
+### Against the hypotheses
+
+1. **C2b with exact parameters: confirmed, nearly.** It fits 101 of 108 direct branches. M1's
+   signed formulation with the exact $p_z$ fits 104. Both fit all 108 refracted branches. The
+   three extra misses are on C2: the left branch at 5 m spacing, and the right branches at 25 m.
+   The difference is that C2b takes $\hat p_z$ at receiver $j$, where M1 took the mean over the
+   pair.
+2. **C2a fails direct-wave pairs on undulating ground: confirmed.** It fits 1 of 36 branches on
+   C1 and C2, and every branch on A, B1, B2 and D.
+3. **C1 fails direct-wave pairs where the direct part has relief: confirmed.** It fits every
+   branch only on A: 15 of 18 on B1, 10 on B2, 8 on D, none on C1 and C2. On D's baseline its
+   95th percentile reaches 1.98 ms.
+4. **C2b on the smooth surfaces: mostly confirmed.** With estimated parameters it fits all 72
+   branches of A, B1, B2 and D in both regimes. Under the perturbations, two branches miss, both
+   at 25 m spacing:
+   - B2: direct pairs with $u_c$ two intervals nearer (0.363 ms);
+   - D: refracted pairs with $v_1$ off by 5 % either way (0.363 and 0.339 ms).
 
 ## Conclusions and decisions
 
-None yet.
+- **The decision rule selects no model.** C2b comes closest. It misses the pass threshold on
+  direct pairs (93.5 % against 95 %) and the robustness threshold on refracted pairs under
+  $v_1$ × 0.95 (89.8 % against 90 %). By the design, the owner now decides between evaluating C3e
+  and reassessing the local linear formulation (Q-001). No decision record is made here.
+- **Every shortfall of C2b comes from surface C2** (±20 m over a 200 m wavelength), apart from
+  the two 25 m branches under perturbation. Without C2 it passes and is robust.
+  - **Its direct-pair misses are the same with exact parameters,** so they come from the model's
+    form, not from the estimates.
+  - **They rest on few pairs:** 3–7 usable direct pairs per branch. The baseline figure places
+    them next to the shot, where the exact $p_z$ changes fastest.
+- **The gradient is not irregular by the measures of method step 5.** On usable receivers the
+  direct $p_z$ changes sign at most once per branch, and the refracted $p_z$ is constant.
+- **The sensitivity to $v_1$ is common to all models.** They all use
+  $p_{z,r}=\sqrt{1/v_1^2-1/v_2^2}$ beyond the crossover. A relative error $\epsilon$ in $v_1$
+  changes $p_{z,r}$ by about $\epsilon/(1-v_1^2/v_2^2)$: 7.8 % for a 5 % error at
+  $v_1/v_2=0.6$. On C2's steep $\Delta z$ that exceeds 0.25 ms. The estimates themselves were
+  within 1.4 %.
+- **Options for the owner, with the evidence that bears on each:**
+  - **Evaluate C3e,** as the design allows when C1 and C2 fail. It needs the owner's approval.
+  - **Take $\hat p_z$ as the mean over the pair** in C2b, instead of its value at $u_j$. V5 §8
+    writes the transition with $\bar p_{z,j}$. M1's signed formulation with the exact $p_z$
+    did this and fit 104 of 108 direct branches; its misses are all C2's left branch with 3
+    usable pairs. This is a new candidate and needs a design amendment.
+  - **Declare relief like C2 outside the method's domain.** That would change the success
+    criteria after seeing the results, so it needs a decision record.
+- **Input to M8:** crossover pairs fit in 13 of 66 branches for every model, as in M1. The
+  transition tolerance must absorb them.
+- **Data part:** the provided flat gather confirms the data path, but it cannot tell the models
+  apart. That needs non-flat gathers with reference times (Q-002).
 
 ## Deviations from the design
 
@@ -122,3 +319,12 @@ implementation:
 2. **A provided-gather branch that never reaches the head wave is skipped** (method step 6), and
    the reason is recorded in `metrics.json`: its parameters cannot be estimated. The provided
    gather's left branch is one: its 20 receivers lie within 190 m of the shot.
+
+Three runs from the uncommitted working tree checked the code before the commit. They are not
+evidence.
+
+- `20261219-113333-baseline` stopped at the provided gather's left branch, which led to point 2.
+  It wrote no metrics.
+- `20261219-113350-baseline` completed. Its numbers are the evidence run's; only one key name
+  differs (`crossover_u_m`, renamed `u_crossover_m` to follow notation.md).
+- `20261219-113536-baseline` has metrics identical to the evidence run's.
