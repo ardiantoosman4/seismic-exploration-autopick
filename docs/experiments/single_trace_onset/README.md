@@ -1,7 +1,8 @@
 # single_trace_onset
 
-**Milestone:** M5 · **Status:** Designed · **Design approved by owner:** 2026-12-19, including
-the seven design choices listed under *Method*
+**Milestone:** M5 · **Status:** [Deviation 1](#deviation-1-a-one-sided-likelihood) adopted
+([R-009](../../decisions/R-009-one-sided-onset-likelihood.md)); rerun pending · **Design approved by owner:** 2026-12-19,
+including the seven design choices listed under *Method*
 
 ## Objective
 
@@ -113,6 +114,11 @@ $$
 
 The code name of $\Lambda$ is `onset_llr` (notation.md). It is dimensionless.
 
+*Amended by [deviation 1](#deviation-1-a-one-sided-likelihood)
+([R-009](../../decisions/R-009-one-sided-onset-likelihood.md)):* $\Lambda$ is 0 where
+$\hat\sigma_2^2(k)\le\hat\sigma_1^2(k)$, and a trace whose $\Lambda$ is nowhere positive has no
+onset.
+
 ### 4. Scoring (`evaluation/accuracy.py`, `coverage.py`)
 
 Per gather and per preprocessing variant:
@@ -188,4 +194,126 @@ level, for both preprocessing variants.
 
 ## Results
 
-None yet.
+*Superseded by the [results of deviation 1](#results-of-deviation-1). This run used the two-sided
+likelihood, from commit `20c6507`.*
+
+**Evidence:** run [`20261219-135024-baseline`](evidence/20261219-135024-baseline/), from commit `20c6507` with a clean working
+tree (macOS). Every number below is in its `metrics.json`. The run covers all 13 catalogued
+gathers: the three clean ones and the ten processed copies, which `dataset_check` run
+`20261219-135023-baseline` checked from the same commit.
+
+**Validity of the run**
+
+| Check | Result | Passed |
+|---|---|---|
+| Both hashes of every gather equal the catalogue's | 13 of 13 | yes |
+| QC flags exactly the known dead traces | 8 of 8 on each dead-trace copy, and none on any other gather | yes |
+
+The band-pass variant's group delay at 12 Hz is 17.13 ms.
+
+**Accuracy against `first_break_ms`.** For each gather: MAE and the median signed error in ms,
+then the share within 2 samples and within 5 ms. Coverage is 1.000 on every gather, except
+0.960 (193 of 201 traces) on the two dead-trace copies.
+
+| Gather | SNR (dB) | No filter: MAE, median signed | No filter: within 2 samples, 5 ms | Band-pass: MAE, median signed | Band-pass: within 2 samples, 5 ms |
+|---|---|---|---|---|---|
+| `flat_two_layer_minimum_phase` | clean | 35.12, −11.38 | 0.00, 0.30 | 26.50, +4.33 | 0.07, 0.64 |
+| `flat_two_layer_minimum_phase_dead` | clean | 36.25, −11.39 | 0.00, 0.30 | 27.42, +4.33 | 0.07, 0.63 |
+| `flat_two_layer_minimum_phase_snr20` | 20 | 292.31, +180.60 | 0.00, 0.00 | 300.22, +190.33 | 0.00, 0.00 |
+| `flat_two_layer_minimum_phase_snr10` | 10 | 261.25, +175.61 | 0.00, 0.00 | 271.85, +197.27 | 0.00, 0.00 |
+| `flat_two_layer_minimum_phase_snr5` | 5 | 262.18, +196.94 | 0.00, 0.00 | 276.63, +208.60 | 0.00, 0.00 |
+| `flat_two_layer_minimum_phase_snr0` | 0 | 292.30, +273.28 | 0.00, 0.00 | 299.28, +243.33 | 0.00, 0.00 |
+| `topo_dip_undulating_minimum_phase` | clean | 25.50, −13.96 | 0.15, 0.24 | 16.23, +3.54 | 0.16, 0.43 |
+| `topo_dip_undulating_minimum_phase_dead` | clean | 26.42, −14.31 | 0.13, 0.21 | 16.60, +3.35 | 0.17, 0.45 |
+| `topo_dip_undulating_minimum_phase_snr20` | 20 | 284.64, +202.67 | 0.00, 0.00 | 265.62, +195.24 | 0.00, 0.00 |
+| `topo_dip_undulating_minimum_phase_snr10` | 10 | 282.32, +207.67 | 0.00, 0.00 | 299.47, +222.70 | 0.00, 0.00 |
+| `topo_dip_undulating_minimum_phase_snr5` | 5 | 271.98, +206.21 | 0.00, 0.00 | 283.43, +218.24 | 0.00, 0.00 |
+| `topo_dip_undulating_minimum_phase_snr0` | 0 | 277.31, +199.93 | 0.00, 0.00 | 271.67, +193.12 | 0.00, 0.00 |
+
+**The Ricker gather `topo_dip_undulating`** (both columns, neither primary). Median signed error
+without a filter: −101.22 ms against `first_break_ms` and −31.72 ms against `waveform_onset_ms`;
+with the band-pass, −91.07 and −21.80 ms. No pick is within 5 ms of either column.
+
+**Median signed error by offset band** (ms, no filter):
+
+| Gather | 0–300 m | 300–600 m | 600–900 m | 900–1200 m | 1200–1500 m | 1500–1800 m |
+|---|---|---|---|---|---|---|
+| `flat_two_layer_minimum_phase` | −18.6 | −13.1 | −11.7 | −11.2 | −4.7 | −4.7 |
+| `flat_two_layer_minimum_phase_snr20` | +826.8 | +202.3 | +132.6 | +88.1 | +141.3 | +204.3 |
+| `topo_dip_undulating_minimum_phase` | −22.3 | −19.5 | −11.1 | −7.3 | −6.0 | −7.6 |
+| `topo_dip_undulating_minimum_phase_snr20` | +733.8 | +270.1 | +213.1 | +148.8 | +87.7 | +126.9 |
+
+**By path kind**, on the clean minimum-phase `topo_dip_undulating`: median signed error, then the
+share within 5 ms.
+
+| Path | Traces | No filter | Band-pass |
+|---|---|---|---|
+| Straight direct | 90 | −21.3 ms, 0.00 | −1.5 ms, 0.54 |
+| Direct along the surface | 102 | −5.3 ms, 0.47 | +6.7 ms, 0.28 |
+| Refracted | 9 | −6.5 ms, 0.00 | +3.0 ms, 1.00 |
+
+**Against the hypotheses**
+
+1. **Refuted.** On the clean minimum-phase gathers without a filter, the picks come *before*
+   `first_break_ms`, not after it. The median signed error is −11.38 ms (flat) and −13.96 ms
+   (undulating), and it is most negative near the shot.
+   - Inspecting a few traces outside the run shows faint energy before the kinematic time, orders
+     of magnitude below the arrival. $\Lambda$ depends only on ratios of variances, so on
+     noise-free traces it picks where that faint energy starts.
+   - Near the shot, a few clean traces fail outright. Within 45 m of it, 9 traces (flat) and 7
+     (undulating) are picked more than 50 ms late without a filter, up to 553.6 and 559.8 ms late.
+     This is the same variance-decrease split as under noise (hypothesis 3). It is why the RMSE
+     (115.60 and 81.59 ms) is far larger than the MAE. These counts come from the per-trace values
+     in `metrics.json`.
+   - With the band-pass the median is +4.33 and +3.54 ms, the size the hypothesis predicted. But
+     the filter delays the signal by about its group delay, 17.13 ms at 12 Hz, so this does not
+     support the hypothesis's mechanism.
+2. **Partly confirmed.** On the Ricker gather the picks lie about 100 ms before
+   `first_break_ms`, as predicted in sign. They are not near `waveform_onset_ms`, though: about
+   30 ms before it (median −31.72 ms without a filter).
+3. **Partly confirmed.** Weak arrivals are missed under noise, but the error does not grow as the
+   SNR falls. It is already at its worst at 20 dB. Without a filter, the median pick is 176 to
+   273 ms late at every noise level, and no pick is within 5 ms.
+   - **Near the shot.** The band nearest the shot is the worst (+826.8 and +733.8 ms at 20 dB),
+     although the first arrival is strongest there.
+     - The likely cause is in the likelihood as designed, not in the data: the two-segment model
+       also fits a variance *decrease*. On a noisy near trace, inspected outside the run, the
+       best single split is where the strong early energy dies away into a long quiet tail.
+     - V5 §5 defines $H_1$ as noise before $t$ and signal after it, which is a variance increase.
+   - **Farther out,** in the same inspection, the picks land on later, stronger phases, as the
+     hypothesis expected.
+     - The nominal SNR is relative to the gather's median trace RMS over the whole record.
+     - The first arrivals far from the shot are much weaker than that median, so their own SNR
+       is far below the nominal level.
+4. **Confirmed.** QC flags exactly the muted channels, and no trace of any other gather.
+
+### Deviation 1: a one-sided likelihood
+
+*Adopted on 2026-12-19
+([R-009](../../decisions/R-009-one-sided-onset-likelihood.md)).* The owner first chose to review M5
+without it ("Review M5 as is"). Then the owner asked for the near-shot misses to be corrected
+("correct it, why near the shot so many miss pick").
+
+**Why the picks fail near the shot.** $\Lambda$ weights each segment's log-variance by its
+length.
+- Near the shot the arrival comes within about 30 ms of the shot, and the record starts 80 or
+  100 ms before it. So the quiet segment before the arrival has only about 100 samples.
+- After the trace's strong energy, the direct wave and the first reflection, a quiet tail of about
+  1000 samples runs to the end of the record.
+- The split where that energy dies away therefore outscores the split at the arrival. That split
+  is the near-shot picks at about 550 to 580 ms in the results above.
+
+- **The change.** Restrict $\Lambda$ to an increase in variance, as V5 §5's $H_1$ states. Where
+  $\hat\sigma_2^2(k)\le\hat\sigma_1^2(k)$, the maximum likelihood under $H_1$ is that of $H_0$, so
+  $\Lambda(t_k)=0$. Elsewhere the formula is unchanged.
+- **No onset.** A trace whose $\Lambda$ is nowhere positive has no onset, and its pick is not
+  accepted. This follows from the change: $H_1$ is then never more likely than $H_0$.
+- **What it addresses.** The near-shot failures, on clean and noisy gathers. It does not make
+  the picker prefer a weak first arrival over a stronger later phase, which is M6's task.
+- **The rerun.** All 13 gathers are rerun with the same config, under the label `deviation1`. Run
+  `20261219-135024-baseline` stays as the record of the two-sided form.
+
+## Results of deviation 1
+
+Pending the rerun.
+

@@ -1,0 +1,829 @@
+{
+  "experiment": "dataset_check",
+  "catalog": "data/catalog.yaml",
+  "n_gathers": 13,
+  "by_split": {
+    "development": 13
+  },
+  "by_scenario": {
+    "flat": 6,
+    "undulating": 7
+  },
+  "by_wavelet": {
+    "minimum_phase": 12,
+    "zero_phase": 1
+  },
+  "all_checks_passed": true,
+  "checks": {
+    "hashes_match": {
+      "passed": true,
+      "failing": []
+    },
+    "gathers_read": {
+      "passed": true,
+      "failing": []
+    },
+    "references_follow_the_format": {
+      "passed": true,
+      "failing": []
+    }
+  },
+  "gathers": {
+    "flat_two_layer_minimum_phase": {
+      "labels": {
+        "model": "flat_two_layer",
+        "origin": "synthetic",
+        "split": "development",
+        "scenario": "flat",
+        "degradations": [],
+        "wavelet": "minimum_phase",
+        "primary_reference_column": "first_break_ms",
+        "provenance": "forward-modelling-seismic, examples/flat_two_layer_minimum_phase.yaml (minimum phase, 15 Hz); SEG-Y exported 2026-12-19; reference file format 1, closed-form times (its D-016)."
+      },
+      "segy": {
+        "path": "data/synthetic/flat_two_layer_minimum_phase/flat_two_layer_minimum_phase.sgy",
+        "exists": true,
+        "sha256": "d8ffb0049d8cd0c8085f68c4f513b7379ee5e166f8168b704d90898e2a4a782e",
+        "sha256_matches": true
+      },
+      "reference": {
+        "path": "data/synthetic/flat_two_layer_minimum_phase/flat_two_layer_minimum_phase.firstbreaks.csv",
+        "exists": true,
+        "sha256": "2ffcfcb89c3352304844ccfd10b451c7344b3e46f89820938ad4f7a1880545c2",
+        "sha256_matches": true
+      },
+      "gather": {
+        "shot_id": 1,
+        "n_traces": 201,
+        "n_live_traces": 201,
+        "n_samples": 1581,
+        "dt_ms": 1.0,
+        "t_first_ms": -80.0
+      },
+      "reference_file": {
+        "format_version": 1,
+        "n_rows": 201,
+        "has_slowness": false,
+        "has_path": false,
+        "comments": [
+          "reference first-break file, format 1 (SPECFEM2D Forward Modeling Studio, PLAN.md section 8.3)",
+          "UNVALIDATED prototype output (D-016)",
+          "gather: flat_two_layer_minimum_phase.sgy; times in ms after the source origin time",
+          "time_definition: kinematic first-arrival travel time (direct or head wave)",
+          "source: closed-form times for flat layers (app/processing/analytic_times.py); exact for the model, without mesh or solver error",
+          "waveform_onset_ms: first time |vertical velocity| exceeds 2% of its peak within 1/f0 of first_break_ms, on the raw SPECFEM2D seismogram (Q-009, provisional)"
+        ]
+      },
+      "join": {
+        "follows_the_format": true,
+        "n_traces_with_time": 201,
+        "rows_without_trace": [],
+        "traces_without_row": [],
+        "live_traces_without_time": [],
+        "dead_traces_with_time": []
+      },
+      "errors": []
+    },
+    "topo_dip_undulating": {
+      "labels": {
+        "model": "topo_dip_undulating",
+        "origin": "synthetic",
+        "split": "development",
+        "scenario": "undulating",
+        "degradations": [],
+        "wavelet": "zero_phase",
+        "primary_reference_column": null,
+        "provenance": "forward-modelling-seismic, examples/topo_dip_undulating.yaml (Ricker, 12 Hz; the interfaces dip and undulate too); SEG-Y exported 2026-12-06; reference file format 2, from its Phase 11 travel-time solver, written by its commit 800814c."
+      },
+      "segy": {
+        "path": "data/synthetic/topo_dip_undulating/topo_dip_undulating.sgy",
+        "exists": true,
+        "sha256": "5db5fb60673a61e4a56232c1f203d7f7b65972a634741cb76068c448c0d2f9ea",
+        "sha256_matches": true
+      },
+      "reference": {
+        "path": "data/synthetic/topo_dip_undulating/topo_dip_undulating.firstbreaks.csv",
+        "exists": true,
+        "sha256": "151e49abf35eddafb43a11bd2e9dbfefcc9c79ffb441ba73d68260993de89440",
+        "sha256_matches": true
+      },
+      "gather": {
+        "shot_id": 1,
+        "n_traces": 201,
+        "n_live_traces": 201,
+        "n_samples": 1701,
+        "dt_ms": 1.0,
+        "t_first_ms": -100.0
+      },
+      "reference_file": {
+        "format_version": 2,
+        "n_rows": 201,
+        "has_slowness": true,
+        "has_path": true,
+        "comments": [
+          "reference first-break file, format 2 (SPECFEM2D Forward Modeling Studio, PLAN.md section 8.3)",
+          "UNVALIDATED output: Stage 2 validation is not done (D-017, D-018, D-019)",
+          "gather: topo_dip_undulating.sgy; times in ms after the source origin time",
+          "time_definition: kinematic first-arrival travel time: the earliest path through the model (Fermat's principle), whatever its kind",
+          "source: independent travel-time solver (app/processing/travel_time.py, Phase 11, D-018) on the analytic model (topography, interfaces, layer velocities), not the simulation mesh; nodes 1 m apart",
+          "error_estimate_ms: at most 0.0007 per receiver and 0.0005 between adjacent receivers (|T(1 m) - T(2 m)|); design tolerance 0.01 ms; excludes the mesh and solver error of the simulation",
+          "px_ms_per_m, pelev_ms_per_m: gradient of first_break_ms at the receiver, dT/dx (x as in the SEG-Y file, increasing to the right) and dT/d(elevation) (elevation = -depth, positive up, as in the SEG-Y file), in ms/m, of the path named in the path column (D-019); layer slowness times the direction of the last ray segment, its departure point refined between nodes",
+          "slowness_error_estimate_ms_per_m: at most 0.000001 per component (|p(1 m) - p(2 m)|); design tolerance 0.0005 ms/m",
+          "kinks: the first-arrival time has a kink wherever the first arrival switches to another branch between neighbouring receivers, where the path column changes (direct to refracted or transmitted) and also within one kind of path (a ray transmitted through a syncline and a head wave along an anticline are both refracted); it is smooth between direct and direct along the surface. Each row's slowness is that of its own branch; a kink shows as a time difference between neighbours far from the mean of their slowness times their separation",
+          "first arrivals by path: 102 direct along the surface; 90 direct; 9 refracted through layer 'sediment'",
+          "waveform_onset_ms: first time |vertical velocity| exceeds 2% of its peak within 1/f0 of first_break_ms, on the raw SPECFEM2D seismogram (Q-009, provisional)",
+          "created 2026-12-19T06:11:22+00:00 by app commit 800814c431fe",
+          "replaces an earlier file, kept as topo_dip_undulating.firstbreaks.replaced-20261219T061122Z.csv"
+        ]
+      },
+      "join": {
+        "follows_the_format": true,
+        "n_traces_with_time": 201,
+        "rows_without_trace": [],
+        "traces_without_row": [],
+        "live_traces_without_time": [],
+        "dead_traces_with_time": []
+      },
+      "errors": []
+    },
+    "topo_dip_undulating_minimum_phase": {
+      "labels": {
+        "model": "topo_dip_undulating",
+        "origin": "synthetic",
+        "split": "development",
+        "scenario": "undulating",
+        "degradations": [],
+        "wavelet": "minimum_phase",
+        "primary_reference_column": "first_break_ms",
+        "provenance": "forward-modelling-seismic, examples/topo_dip_undulating_minimum_phase.yaml (minimum phase, 12 Hz; otherwise the model of topo_dip_undulating), run topo_dip_undulating_minimum_phase-20261219-132758, example committed there as b2a498e; SEG-Y exported 2026-12-19; reference file format 2, from its Phase 11 travel-time solver, written by its commit 800814c."
+      },
+      "segy": {
+        "path": "data/synthetic/topo_dip_undulating_minimum_phase/topo_dip_undulating_minimum_phase.sgy",
+        "exists": true,
+        "sha256": "ed8c08396779bc0717898c4b02087b52c83cccc27d14d76a7d974faf721d4b10",
+        "sha256_matches": true
+      },
+      "reference": {
+        "path": "data/synthetic/topo_dip_undulating_minimum_phase/topo_dip_undulating_minimum_phase.firstbreaks.csv",
+        "exists": true,
+        "sha256": "03f69f9844e68f88a0fa38750856dabc81371ce747ec79f76da8da785f2c5268",
+        "sha256_matches": true
+      },
+      "gather": {
+        "shot_id": 1,
+        "n_traces": 201,
+        "n_live_traces": 201,
+        "n_samples": 1701,
+        "dt_ms": 1.0,
+        "t_first_ms": -100.0
+      },
+      "reference_file": {
+        "format_version": 2,
+        "n_rows": 201,
+        "has_slowness": true,
+        "has_path": true,
+        "comments": [
+          "reference first-break file, format 2 (SPECFEM2D Forward Modeling Studio, PLAN.md section 8.3)",
+          "UNVALIDATED output: Stage 2 validation is not done (D-017, D-018, D-019)",
+          "gather: topo_dip_undulating_minimum_phase.sgy; times in ms after the source origin time",
+          "time_definition: kinematic first-arrival travel time: the earliest path through the model (Fermat's principle), whatever its kind",
+          "source: independent travel-time solver (app/processing/travel_time.py, Phase 11, D-018) on the analytic model (topography, interfaces, layer velocities), not the simulation mesh; nodes 1 m apart",
+          "error_estimate_ms: at most 0.0007 per receiver and 0.0005 between adjacent receivers (|T(1 m) - T(2 m)|); design tolerance 0.01 ms; excludes the mesh and solver error of the simulation",
+          "px_ms_per_m, pelev_ms_per_m: gradient of first_break_ms at the receiver, dT/dx (x as in the SEG-Y file, increasing to the right) and dT/d(elevation) (elevation = -depth, positive up, as in the SEG-Y file), in ms/m, of the path named in the path column (D-019); layer slowness times the direction of the last ray segment, its departure point refined between nodes",
+          "slowness_error_estimate_ms_per_m: at most 0.000001 per component (|p(1 m) - p(2 m)|); design tolerance 0.0005 ms/m",
+          "kinks: the first-arrival time has a kink wherever the first arrival switches to another branch between neighbouring receivers, where the path column changes (direct to refracted or transmitted) and also within one kind of path (a ray transmitted through a syncline and a head wave along an anticline are both refracted); it is smooth between direct and direct along the surface. Each row's slowness is that of its own branch; a kink shows as a time difference between neighbours far from the mean of their slowness times their separation",
+          "first arrivals by path: 102 direct along the surface; 90 direct; 9 refracted through layer 'sediment'",
+          "waveform_onset_ms: first time |vertical velocity| exceeds 2% of its peak within 1/f0 of first_break_ms, on the raw SPECFEM2D seismogram (Q-009, provisional)",
+          "created 2026-12-19T06:28:13+00:00 by app commit 800814c431fe"
+        ]
+      },
+      "join": {
+        "follows_the_format": true,
+        "n_traces_with_time": 201,
+        "rows_without_trace": [],
+        "traces_without_row": [],
+        "live_traces_without_time": [],
+        "dead_traces_with_time": []
+      },
+      "errors": []
+    },
+    "flat_two_layer_minimum_phase_snr20": {
+      "labels": {
+        "model": "flat_two_layer",
+        "origin": "synthetic",
+        "split": "development",
+        "scenario": "flat",
+        "degradations": [
+          "noise"
+        ],
+        "wavelet": "minimum_phase",
+        "primary_reference_column": "first_break_ms",
+        "provenance": "forward-modelling-seismic export of run flat_two_layer_minimum_phase-20261219-103134: Gaussian noise at 20 dB SNR (reference: gather median trace RMS), band 2-40 Hz, seed 1. Reference file: the clean gather's, renamed (its comment still names the clean SEG-Y)."
+      },
+      "segy": {
+        "path": "data/synthetic/flat_two_layer_minimum_phase/flat_two_layer_minimum_phase_snr20.sgy",
+        "exists": true,
+        "sha256": "8e98469395c8aa95b93a383c06b5deaa91c201ce325637214f1b622640625631",
+        "sha256_matches": true
+      },
+      "reference": {
+        "path": "data/synthetic/flat_two_layer_minimum_phase/flat_two_layer_minimum_phase_snr20.firstbreaks.csv",
+        "exists": true,
+        "sha256": "2ffcfcb89c3352304844ccfd10b451c7344b3e46f89820938ad4f7a1880545c2",
+        "sha256_matches": true
+      },
+      "gather": {
+        "shot_id": 1,
+        "n_traces": 201,
+        "n_live_traces": 201,
+        "n_samples": 1581,
+        "dt_ms": 1.0,
+        "t_first_ms": -80.0
+      },
+      "reference_file": {
+        "format_version": 1,
+        "n_rows": 201,
+        "has_slowness": false,
+        "has_path": false,
+        "comments": [
+          "reference first-break file, format 1 (SPECFEM2D Forward Modeling Studio, PLAN.md section 8.3)",
+          "UNVALIDATED prototype output (D-016)",
+          "gather: flat_two_layer_minimum_phase.sgy; times in ms after the source origin time",
+          "time_definition: kinematic first-arrival travel time (direct or head wave)",
+          "source: closed-form times for flat layers (app/processing/analytic_times.py); exact for the model, without mesh or solver error",
+          "waveform_onset_ms: first time |vertical velocity| exceeds 2% of its peak within 1/f0 of first_break_ms, on the raw SPECFEM2D seismogram (Q-009, provisional)"
+        ]
+      },
+      "join": {
+        "follows_the_format": true,
+        "n_traces_with_time": 201,
+        "rows_without_trace": [],
+        "traces_without_row": [],
+        "live_traces_without_time": [],
+        "dead_traces_with_time": []
+      },
+      "errors": []
+    },
+    "flat_two_layer_minimum_phase_snr10": {
+      "labels": {
+        "model": "flat_two_layer",
+        "origin": "synthetic",
+        "split": "development",
+        "scenario": "flat",
+        "degradations": [
+          "noise"
+        ],
+        "wavelet": "minimum_phase",
+        "primary_reference_column": "first_break_ms",
+        "provenance": "forward-modelling-seismic export of run flat_two_layer_minimum_phase-20261219-103134: Gaussian noise at 10 dB SNR (reference: gather median trace RMS), band 2-40 Hz, seed 1. Reference file: the clean gather's, renamed (its comment still names the clean SEG-Y)."
+      },
+      "segy": {
+        "path": "data/synthetic/flat_two_layer_minimum_phase/flat_two_layer_minimum_phase_snr10.sgy",
+        "exists": true,
+        "sha256": "718eacd685222edd18721f2c01a57f7783d3556c5d13f1183dfe787171c6ce82",
+        "sha256_matches": true
+      },
+      "reference": {
+        "path": "data/synthetic/flat_two_layer_minimum_phase/flat_two_layer_minimum_phase_snr10.firstbreaks.csv",
+        "exists": true,
+        "sha256": "2ffcfcb89c3352304844ccfd10b451c7344b3e46f89820938ad4f7a1880545c2",
+        "sha256_matches": true
+      },
+      "gather": {
+        "shot_id": 1,
+        "n_traces": 201,
+        "n_live_traces": 201,
+        "n_samples": 1581,
+        "dt_ms": 1.0,
+        "t_first_ms": -80.0
+      },
+      "reference_file": {
+        "format_version": 1,
+        "n_rows": 201,
+        "has_slowness": false,
+        "has_path": false,
+        "comments": [
+          "reference first-break file, format 1 (SPECFEM2D Forward Modeling Studio, PLAN.md section 8.3)",
+          "UNVALIDATED prototype output (D-016)",
+          "gather: flat_two_layer_minimum_phase.sgy; times in ms after the source origin time",
+          "time_definition: kinematic first-arrival travel time (direct or head wave)",
+          "source: closed-form times for flat layers (app/processing/analytic_times.py); exact for the model, without mesh or solver error",
+          "waveform_onset_ms: first time |vertical velocity| exceeds 2% of its peak within 1/f0 of first_break_ms, on the raw SPECFEM2D seismogram (Q-009, provisional)"
+        ]
+      },
+      "join": {
+        "follows_the_format": true,
+        "n_traces_with_time": 201,
+        "rows_without_trace": [],
+        "traces_without_row": [],
+        "live_traces_without_time": [],
+        "dead_traces_with_time": []
+      },
+      "errors": []
+    },
+    "flat_two_layer_minimum_phase_snr5": {
+      "labels": {
+        "model": "flat_two_layer",
+        "origin": "synthetic",
+        "split": "development",
+        "scenario": "flat",
+        "degradations": [
+          "noise"
+        ],
+        "wavelet": "minimum_phase",
+        "primary_reference_column": "first_break_ms",
+        "provenance": "forward-modelling-seismic export of run flat_two_layer_minimum_phase-20261219-103134: Gaussian noise at 5 dB SNR (reference: gather median trace RMS), band 2-40 Hz, seed 1. Reference file: the clean gather's, renamed (its comment still names the clean SEG-Y)."
+      },
+      "segy": {
+        "path": "data/synthetic/flat_two_layer_minimum_phase/flat_two_layer_minimum_phase_snr5.sgy",
+        "exists": true,
+        "sha256": "4a0dff5890f36815283ea7686da23176bad27c77699d57cd617fc95fa5e98cb5",
+        "sha256_matches": true
+      },
+      "reference": {
+        "path": "data/synthetic/flat_two_layer_minimum_phase/flat_two_layer_minimum_phase_snr5.firstbreaks.csv",
+        "exists": true,
+        "sha256": "2ffcfcb89c3352304844ccfd10b451c7344b3e46f89820938ad4f7a1880545c2",
+        "sha256_matches": true
+      },
+      "gather": {
+        "shot_id": 1,
+        "n_traces": 201,
+        "n_live_traces": 201,
+        "n_samples": 1581,
+        "dt_ms": 1.0,
+        "t_first_ms": -80.0
+      },
+      "reference_file": {
+        "format_version": 1,
+        "n_rows": 201,
+        "has_slowness": false,
+        "has_path": false,
+        "comments": [
+          "reference first-break file, format 1 (SPECFEM2D Forward Modeling Studio, PLAN.md section 8.3)",
+          "UNVALIDATED prototype output (D-016)",
+          "gather: flat_two_layer_minimum_phase.sgy; times in ms after the source origin time",
+          "time_definition: kinematic first-arrival travel time (direct or head wave)",
+          "source: closed-form times for flat layers (app/processing/analytic_times.py); exact for the model, without mesh or solver error",
+          "waveform_onset_ms: first time |vertical velocity| exceeds 2% of its peak within 1/f0 of first_break_ms, on the raw SPECFEM2D seismogram (Q-009, provisional)"
+        ]
+      },
+      "join": {
+        "follows_the_format": true,
+        "n_traces_with_time": 201,
+        "rows_without_trace": [],
+        "traces_without_row": [],
+        "live_traces_without_time": [],
+        "dead_traces_with_time": []
+      },
+      "errors": []
+    },
+    "flat_two_layer_minimum_phase_snr0": {
+      "labels": {
+        "model": "flat_two_layer",
+        "origin": "synthetic",
+        "split": "development",
+        "scenario": "flat",
+        "degradations": [
+          "noise"
+        ],
+        "wavelet": "minimum_phase",
+        "primary_reference_column": "first_break_ms",
+        "provenance": "forward-modelling-seismic export of run flat_two_layer_minimum_phase-20261219-103134: Gaussian noise at 0 dB SNR (reference: gather median trace RMS), band 2-40 Hz, seed 1. Reference file: the clean gather's, renamed (its comment still names the clean SEG-Y)."
+      },
+      "segy": {
+        "path": "data/synthetic/flat_two_layer_minimum_phase/flat_two_layer_minimum_phase_snr0.sgy",
+        "exists": true,
+        "sha256": "2aaf65ad736963462d332877658fa5d21875507797e51fcea50c4bdc5cca2d9d",
+        "sha256_matches": true
+      },
+      "reference": {
+        "path": "data/synthetic/flat_two_layer_minimum_phase/flat_two_layer_minimum_phase_snr0.firstbreaks.csv",
+        "exists": true,
+        "sha256": "2ffcfcb89c3352304844ccfd10b451c7344b3e46f89820938ad4f7a1880545c2",
+        "sha256_matches": true
+      },
+      "gather": {
+        "shot_id": 1,
+        "n_traces": 201,
+        "n_live_traces": 201,
+        "n_samples": 1581,
+        "dt_ms": 1.0,
+        "t_first_ms": -80.0
+      },
+      "reference_file": {
+        "format_version": 1,
+        "n_rows": 201,
+        "has_slowness": false,
+        "has_path": false,
+        "comments": [
+          "reference first-break file, format 1 (SPECFEM2D Forward Modeling Studio, PLAN.md section 8.3)",
+          "UNVALIDATED prototype output (D-016)",
+          "gather: flat_two_layer_minimum_phase.sgy; times in ms after the source origin time",
+          "time_definition: kinematic first-arrival travel time (direct or head wave)",
+          "source: closed-form times for flat layers (app/processing/analytic_times.py); exact for the model, without mesh or solver error",
+          "waveform_onset_ms: first time |vertical velocity| exceeds 2% of its peak within 1/f0 of first_break_ms, on the raw SPECFEM2D seismogram (Q-009, provisional)"
+        ]
+      },
+      "join": {
+        "follows_the_format": true,
+        "n_traces_with_time": 201,
+        "rows_without_trace": [],
+        "traces_without_row": [],
+        "live_traces_without_time": [],
+        "dead_traces_with_time": []
+      },
+      "errors": []
+    },
+    "flat_two_layer_minimum_phase_dead": {
+      "labels": {
+        "model": "flat_two_layer",
+        "origin": "synthetic",
+        "split": "development",
+        "scenario": "flat",
+        "degradations": [
+          "dead_receivers"
+        ],
+        "wavelet": "minimum_phase",
+        "primary_reference_column": "first_break_ms",
+        "provenance": "forward-modelling-seismic export of run flat_two_layer_minimum_phase-20261219-103134: channels muted to zeros with trace code 2, channel_ranges [[60, 60], [100, 101], [140, 144]], no noise. Reference file: the clean gather's, renamed (its comment still names the clean SEG-Y)."
+      },
+      "segy": {
+        "path": "data/synthetic/flat_two_layer_minimum_phase/flat_two_layer_minimum_phase_dead.sgy",
+        "exists": true,
+        "sha256": "890885abd4bda6fabb0c4cae70deebf1655bae57abc6964d42d242679fe2d501",
+        "sha256_matches": true
+      },
+      "reference": {
+        "path": "data/synthetic/flat_two_layer_minimum_phase/flat_two_layer_minimum_phase_dead.firstbreaks.csv",
+        "exists": true,
+        "sha256": "2ffcfcb89c3352304844ccfd10b451c7344b3e46f89820938ad4f7a1880545c2",
+        "sha256_matches": true
+      },
+      "gather": {
+        "shot_id": 1,
+        "n_traces": 201,
+        "n_live_traces": 193,
+        "n_samples": 1581,
+        "dt_ms": 1.0,
+        "t_first_ms": -80.0
+      },
+      "reference_file": {
+        "format_version": 1,
+        "n_rows": 201,
+        "has_slowness": false,
+        "has_path": false,
+        "comments": [
+          "reference first-break file, format 1 (SPECFEM2D Forward Modeling Studio, PLAN.md section 8.3)",
+          "UNVALIDATED prototype output (D-016)",
+          "gather: flat_two_layer_minimum_phase.sgy; times in ms after the source origin time",
+          "time_definition: kinematic first-arrival travel time (direct or head wave)",
+          "source: closed-form times for flat layers (app/processing/analytic_times.py); exact for the model, without mesh or solver error",
+          "waveform_onset_ms: first time |vertical velocity| exceeds 2% of its peak within 1/f0 of first_break_ms, on the raw SPECFEM2D seismogram (Q-009, provisional)"
+        ]
+      },
+      "join": {
+        "follows_the_format": true,
+        "n_traces_with_time": 201,
+        "rows_without_trace": [],
+        "traces_without_row": [],
+        "live_traces_without_time": [],
+        "dead_traces_with_time": [
+          60,
+          100,
+          101,
+          140,
+          141,
+          142,
+          143,
+          144
+        ]
+      },
+      "errors": []
+    },
+    "topo_dip_undulating_minimum_phase_snr20": {
+      "labels": {
+        "model": "topo_dip_undulating",
+        "origin": "synthetic",
+        "split": "development",
+        "scenario": "undulating",
+        "degradations": [
+          "noise"
+        ],
+        "wavelet": "minimum_phase",
+        "primary_reference_column": "first_break_ms",
+        "provenance": "forward-modelling-seismic export of run topo_dip_undulating_minimum_phase-20261219-132758: Gaussian noise at 20 dB SNR (reference: gather median trace RMS), band 2-40 Hz, seed 1. Reference file: the clean gather's, renamed (its comment still names the clean SEG-Y)."
+      },
+      "segy": {
+        "path": "data/synthetic/topo_dip_undulating_minimum_phase/topo_dip_undulating_minimum_phase_snr20.sgy",
+        "exists": true,
+        "sha256": "6528138194dc1675521e7345e6ba74572c80723738f5689a7fd897ccb43fb100",
+        "sha256_matches": true
+      },
+      "reference": {
+        "path": "data/synthetic/topo_dip_undulating_minimum_phase/topo_dip_undulating_minimum_phase_snr20.firstbreaks.csv",
+        "exists": true,
+        "sha256": "03f69f9844e68f88a0fa38750856dabc81371ce747ec79f76da8da785f2c5268",
+        "sha256_matches": true
+      },
+      "gather": {
+        "shot_id": 1,
+        "n_traces": 201,
+        "n_live_traces": 201,
+        "n_samples": 1701,
+        "dt_ms": 1.0,
+        "t_first_ms": -100.0
+      },
+      "reference_file": {
+        "format_version": 2,
+        "n_rows": 201,
+        "has_slowness": true,
+        "has_path": true,
+        "comments": [
+          "reference first-break file, format 2 (SPECFEM2D Forward Modeling Studio, PLAN.md section 8.3)",
+          "UNVALIDATED output: Stage 2 validation is not done (D-017, D-018, D-019)",
+          "gather: topo_dip_undulating_minimum_phase.sgy; times in ms after the source origin time",
+          "time_definition: kinematic first-arrival travel time: the earliest path through the model (Fermat's principle), whatever its kind",
+          "source: independent travel-time solver (app/processing/travel_time.py, Phase 11, D-018) on the analytic model (topography, interfaces, layer velocities), not the simulation mesh; nodes 1 m apart",
+          "error_estimate_ms: at most 0.0007 per receiver and 0.0005 between adjacent receivers (|T(1 m) - T(2 m)|); design tolerance 0.01 ms; excludes the mesh and solver error of the simulation",
+          "px_ms_per_m, pelev_ms_per_m: gradient of first_break_ms at the receiver, dT/dx (x as in the SEG-Y file, increasing to the right) and dT/d(elevation) (elevation = -depth, positive up, as in the SEG-Y file), in ms/m, of the path named in the path column (D-019); layer slowness times the direction of the last ray segment, its departure point refined between nodes",
+          "slowness_error_estimate_ms_per_m: at most 0.000001 per component (|p(1 m) - p(2 m)|); design tolerance 0.0005 ms/m",
+          "kinks: the first-arrival time has a kink wherever the first arrival switches to another branch between neighbouring receivers, where the path column changes (direct to refracted or transmitted) and also within one kind of path (a ray transmitted through a syncline and a head wave along an anticline are both refracted); it is smooth between direct and direct along the surface. Each row's slowness is that of its own branch; a kink shows as a time difference between neighbours far from the mean of their slowness times their separation",
+          "first arrivals by path: 102 direct along the surface; 90 direct; 9 refracted through layer 'sediment'",
+          "waveform_onset_ms: first time |vertical velocity| exceeds 2% of its peak within 1/f0 of first_break_ms, on the raw SPECFEM2D seismogram (Q-009, provisional)",
+          "created 2026-12-19T06:28:13+00:00 by app commit 800814c431fe"
+        ]
+      },
+      "join": {
+        "follows_the_format": true,
+        "n_traces_with_time": 201,
+        "rows_without_trace": [],
+        "traces_without_row": [],
+        "live_traces_without_time": [],
+        "dead_traces_with_time": []
+      },
+      "errors": []
+    },
+    "topo_dip_undulating_minimum_phase_snr10": {
+      "labels": {
+        "model": "topo_dip_undulating",
+        "origin": "synthetic",
+        "split": "development",
+        "scenario": "undulating",
+        "degradations": [
+          "noise"
+        ],
+        "wavelet": "minimum_phase",
+        "primary_reference_column": "first_break_ms",
+        "provenance": "forward-modelling-seismic export of run topo_dip_undulating_minimum_phase-20261219-132758: Gaussian noise at 10 dB SNR (reference: gather median trace RMS), band 2-40 Hz, seed 1. Reference file: the clean gather's, renamed (its comment still names the clean SEG-Y)."
+      },
+      "segy": {
+        "path": "data/synthetic/topo_dip_undulating_minimum_phase/topo_dip_undulating_minimum_phase_snr10.sgy",
+        "exists": true,
+        "sha256": "73b1eccfe5349781eb7e73540d48aed33fbf1f1277af0b1ba759743ecd91cd2a",
+        "sha256_matches": true
+      },
+      "reference": {
+        "path": "data/synthetic/topo_dip_undulating_minimum_phase/topo_dip_undulating_minimum_phase_snr10.firstbreaks.csv",
+        "exists": true,
+        "sha256": "03f69f9844e68f88a0fa38750856dabc81371ce747ec79f76da8da785f2c5268",
+        "sha256_matches": true
+      },
+      "gather": {
+        "shot_id": 1,
+        "n_traces": 201,
+        "n_live_traces": 201,
+        "n_samples": 1701,
+        "dt_ms": 1.0,
+        "t_first_ms": -100.0
+      },
+      "reference_file": {
+        "format_version": 2,
+        "n_rows": 201,
+        "has_slowness": true,
+        "has_path": true,
+        "comments": [
+          "reference first-break file, format 2 (SPECFEM2D Forward Modeling Studio, PLAN.md section 8.3)",
+          "UNVALIDATED output: Stage 2 validation is not done (D-017, D-018, D-019)",
+          "gather: topo_dip_undulating_minimum_phase.sgy; times in ms after the source origin time",
+          "time_definition: kinematic first-arrival travel time: the earliest path through the model (Fermat's principle), whatever its kind",
+          "source: independent travel-time solver (app/processing/travel_time.py, Phase 11, D-018) on the analytic model (topography, interfaces, layer velocities), not the simulation mesh; nodes 1 m apart",
+          "error_estimate_ms: at most 0.0007 per receiver and 0.0005 between adjacent receivers (|T(1 m) - T(2 m)|); design tolerance 0.01 ms; excludes the mesh and solver error of the simulation",
+          "px_ms_per_m, pelev_ms_per_m: gradient of first_break_ms at the receiver, dT/dx (x as in the SEG-Y file, increasing to the right) and dT/d(elevation) (elevation = -depth, positive up, as in the SEG-Y file), in ms/m, of the path named in the path column (D-019); layer slowness times the direction of the last ray segment, its departure point refined between nodes",
+          "slowness_error_estimate_ms_per_m: at most 0.000001 per component (|p(1 m) - p(2 m)|); design tolerance 0.0005 ms/m",
+          "kinks: the first-arrival time has a kink wherever the first arrival switches to another branch between neighbouring receivers, where the path column changes (direct to refracted or transmitted) and also within one kind of path (a ray transmitted through a syncline and a head wave along an anticline are both refracted); it is smooth between direct and direct along the surface. Each row's slowness is that of its own branch; a kink shows as a time difference between neighbours far from the mean of their slowness times their separation",
+          "first arrivals by path: 102 direct along the surface; 90 direct; 9 refracted through layer 'sediment'",
+          "waveform_onset_ms: first time |vertical velocity| exceeds 2% of its peak within 1/f0 of first_break_ms, on the raw SPECFEM2D seismogram (Q-009, provisional)",
+          "created 2026-12-19T06:28:13+00:00 by app commit 800814c431fe"
+        ]
+      },
+      "join": {
+        "follows_the_format": true,
+        "n_traces_with_time": 201,
+        "rows_without_trace": [],
+        "traces_without_row": [],
+        "live_traces_without_time": [],
+        "dead_traces_with_time": []
+      },
+      "errors": []
+    },
+    "topo_dip_undulating_minimum_phase_snr5": {
+      "labels": {
+        "model": "topo_dip_undulating",
+        "origin": "synthetic",
+        "split": "development",
+        "scenario": "undulating",
+        "degradations": [
+          "noise"
+        ],
+        "wavelet": "minimum_phase",
+        "primary_reference_column": "first_break_ms",
+        "provenance": "forward-modelling-seismic export of run topo_dip_undulating_minimum_phase-20261219-132758: Gaussian noise at 5 dB SNR (reference: gather median trace RMS), band 2-40 Hz, seed 1. Reference file: the clean gather's, renamed (its comment still names the clean SEG-Y)."
+      },
+      "segy": {
+        "path": "data/synthetic/topo_dip_undulating_minimum_phase/topo_dip_undulating_minimum_phase_snr5.sgy",
+        "exists": true,
+        "sha256": "9e5e63d4a80cf55841752ed442f9e4571ac3856b95ef3dfbe3323c6056d34d87",
+        "sha256_matches": true
+      },
+      "reference": {
+        "path": "data/synthetic/topo_dip_undulating_minimum_phase/topo_dip_undulating_minimum_phase_snr5.firstbreaks.csv",
+        "exists": true,
+        "sha256": "03f69f9844e68f88a0fa38750856dabc81371ce747ec79f76da8da785f2c5268",
+        "sha256_matches": true
+      },
+      "gather": {
+        "shot_id": 1,
+        "n_traces": 201,
+        "n_live_traces": 201,
+        "n_samples": 1701,
+        "dt_ms": 1.0,
+        "t_first_ms": -100.0
+      },
+      "reference_file": {
+        "format_version": 2,
+        "n_rows": 201,
+        "has_slowness": true,
+        "has_path": true,
+        "comments": [
+          "reference first-break file, format 2 (SPECFEM2D Forward Modeling Studio, PLAN.md section 8.3)",
+          "UNVALIDATED output: Stage 2 validation is not done (D-017, D-018, D-019)",
+          "gather: topo_dip_undulating_minimum_phase.sgy; times in ms after the source origin time",
+          "time_definition: kinematic first-arrival travel time: the earliest path through the model (Fermat's principle), whatever its kind",
+          "source: independent travel-time solver (app/processing/travel_time.py, Phase 11, D-018) on the analytic model (topography, interfaces, layer velocities), not the simulation mesh; nodes 1 m apart",
+          "error_estimate_ms: at most 0.0007 per receiver and 0.0005 between adjacent receivers (|T(1 m) - T(2 m)|); design tolerance 0.01 ms; excludes the mesh and solver error of the simulation",
+          "px_ms_per_m, pelev_ms_per_m: gradient of first_break_ms at the receiver, dT/dx (x as in the SEG-Y file, increasing to the right) and dT/d(elevation) (elevation = -depth, positive up, as in the SEG-Y file), in ms/m, of the path named in the path column (D-019); layer slowness times the direction of the last ray segment, its departure point refined between nodes",
+          "slowness_error_estimate_ms_per_m: at most 0.000001 per component (|p(1 m) - p(2 m)|); design tolerance 0.0005 ms/m",
+          "kinks: the first-arrival time has a kink wherever the first arrival switches to another branch between neighbouring receivers, where the path column changes (direct to refracted or transmitted) and also within one kind of path (a ray transmitted through a syncline and a head wave along an anticline are both refracted); it is smooth between direct and direct along the surface. Each row's slowness is that of its own branch; a kink shows as a time difference between neighbours far from the mean of their slowness times their separation",
+          "first arrivals by path: 102 direct along the surface; 90 direct; 9 refracted through layer 'sediment'",
+          "waveform_onset_ms: first time |vertical velocity| exceeds 2% of its peak within 1/f0 of first_break_ms, on the raw SPECFEM2D seismogram (Q-009, provisional)",
+          "created 2026-12-19T06:28:13+00:00 by app commit 800814c431fe"
+        ]
+      },
+      "join": {
+        "follows_the_format": true,
+        "n_traces_with_time": 201,
+        "rows_without_trace": [],
+        "traces_without_row": [],
+        "live_traces_without_time": [],
+        "dead_traces_with_time": []
+      },
+      "errors": []
+    },
+    "topo_dip_undulating_minimum_phase_snr0": {
+      "labels": {
+        "model": "topo_dip_undulating",
+        "origin": "synthetic",
+        "split": "development",
+        "scenario": "undulating",
+        "degradations": [
+          "noise"
+        ],
+        "wavelet": "minimum_phase",
+        "primary_reference_column": "first_break_ms",
+        "provenance": "forward-modelling-seismic export of run topo_dip_undulating_minimum_phase-20261219-132758: Gaussian noise at 0 dB SNR (reference: gather median trace RMS), band 2-40 Hz, seed 1. Reference file: the clean gather's, renamed (its comment still names the clean SEG-Y)."
+      },
+      "segy": {
+        "path": "data/synthetic/topo_dip_undulating_minimum_phase/topo_dip_undulating_minimum_phase_snr0.sgy",
+        "exists": true,
+        "sha256": "ec2a7171004d2c641536d653c8cf70b9b32621d9166981dc4ba10d9078f1552c",
+        "sha256_matches": true
+      },
+      "reference": {
+        "path": "data/synthetic/topo_dip_undulating_minimum_phase/topo_dip_undulating_minimum_phase_snr0.firstbreaks.csv",
+        "exists": true,
+        "sha256": "03f69f9844e68f88a0fa38750856dabc81371ce747ec79f76da8da785f2c5268",
+        "sha256_matches": true
+      },
+      "gather": {
+        "shot_id": 1,
+        "n_traces": 201,
+        "n_live_traces": 201,
+        "n_samples": 1701,
+        "dt_ms": 1.0,
+        "t_first_ms": -100.0
+      },
+      "reference_file": {
+        "format_version": 2,
+        "n_rows": 201,
+        "has_slowness": true,
+        "has_path": true,
+        "comments": [
+          "reference first-break file, format 2 (SPECFEM2D Forward Modeling Studio, PLAN.md section 8.3)",
+          "UNVALIDATED output: Stage 2 validation is not done (D-017, D-018, D-019)",
+          "gather: topo_dip_undulating_minimum_phase.sgy; times in ms after the source origin time",
+          "time_definition: kinematic first-arrival travel time: the earliest path through the model (Fermat's principle), whatever its kind",
+          "source: independent travel-time solver (app/processing/travel_time.py, Phase 11, D-018) on the analytic model (topography, interfaces, layer velocities), not the simulation mesh; nodes 1 m apart",
+          "error_estimate_ms: at most 0.0007 per receiver and 0.0005 between adjacent receivers (|T(1 m) - T(2 m)|); design tolerance 0.01 ms; excludes the mesh and solver error of the simulation",
+          "px_ms_per_m, pelev_ms_per_m: gradient of first_break_ms at the receiver, dT/dx (x as in the SEG-Y file, increasing to the right) and dT/d(elevation) (elevation = -depth, positive up, as in the SEG-Y file), in ms/m, of the path named in the path column (D-019); layer slowness times the direction of the last ray segment, its departure point refined between nodes",
+          "slowness_error_estimate_ms_per_m: at most 0.000001 per component (|p(1 m) - p(2 m)|); design tolerance 0.0005 ms/m",
+          "kinks: the first-arrival time has a kink wherever the first arrival switches to another branch between neighbouring receivers, where the path column changes (direct to refracted or transmitted) and also within one kind of path (a ray transmitted through a syncline and a head wave along an anticline are both refracted); it is smooth between direct and direct along the surface. Each row's slowness is that of its own branch; a kink shows as a time difference between neighbours far from the mean of their slowness times their separation",
+          "first arrivals by path: 102 direct along the surface; 90 direct; 9 refracted through layer 'sediment'",
+          "waveform_onset_ms: first time |vertical velocity| exceeds 2% of its peak within 1/f0 of first_break_ms, on the raw SPECFEM2D seismogram (Q-009, provisional)",
+          "created 2026-12-19T06:28:13+00:00 by app commit 800814c431fe"
+        ]
+      },
+      "join": {
+        "follows_the_format": true,
+        "n_traces_with_time": 201,
+        "rows_without_trace": [],
+        "traces_without_row": [],
+        "live_traces_without_time": [],
+        "dead_traces_with_time": []
+      },
+      "errors": []
+    },
+    "topo_dip_undulating_minimum_phase_dead": {
+      "labels": {
+        "model": "topo_dip_undulating",
+        "origin": "synthetic",
+        "split": "development",
+        "scenario": "undulating",
+        "degradations": [
+          "dead_receivers"
+        ],
+        "wavelet": "minimum_phase",
+        "primary_reference_column": "first_break_ms",
+        "provenance": "forward-modelling-seismic export of run topo_dip_undulating_minimum_phase-20261219-132758: channels muted to zeros with trace code 2, channel_ranges [[40, 40], [150, 151], [170, 174]], no noise. Reference file: the clean gather's, renamed (its comment still names the clean SEG-Y)."
+      },
+      "segy": {
+        "path": "data/synthetic/topo_dip_undulating_minimum_phase/topo_dip_undulating_minimum_phase_dead.sgy",
+        "exists": true,
+        "sha256": "8f16a5979b6a4c8e896f57d6625198f7f10f00be0fe4aca36f72e175e7dbb4a0",
+        "sha256_matches": true
+      },
+      "reference": {
+        "path": "data/synthetic/topo_dip_undulating_minimum_phase/topo_dip_undulating_minimum_phase_dead.firstbreaks.csv",
+        "exists": true,
+        "sha256": "03f69f9844e68f88a0fa38750856dabc81371ce747ec79f76da8da785f2c5268",
+        "sha256_matches": true
+      },
+      "gather": {
+        "shot_id": 1,
+        "n_traces": 201,
+        "n_live_traces": 193,
+        "n_samples": 1701,
+        "dt_ms": 1.0,
+        "t_first_ms": -100.0
+      },
+      "reference_file": {
+        "format_version": 2,
+        "n_rows": 201,
+        "has_slowness": true,
+        "has_path": true,
+        "comments": [
+          "reference first-break file, format 2 (SPECFEM2D Forward Modeling Studio, PLAN.md section 8.3)",
+          "UNVALIDATED output: Stage 2 validation is not done (D-017, D-018, D-019)",
+          "gather: topo_dip_undulating_minimum_phase.sgy; times in ms after the source origin time",
+          "time_definition: kinematic first-arrival travel time: the earliest path through the model (Fermat's principle), whatever its kind",
+          "source: independent travel-time solver (app/processing/travel_time.py, Phase 11, D-018) on the analytic model (topography, interfaces, layer velocities), not the simulation mesh; nodes 1 m apart",
+          "error_estimate_ms: at most 0.0007 per receiver and 0.0005 between adjacent receivers (|T(1 m) - T(2 m)|); design tolerance 0.01 ms; excludes the mesh and solver error of the simulation",
+          "px_ms_per_m, pelev_ms_per_m: gradient of first_break_ms at the receiver, dT/dx (x as in the SEG-Y file, increasing to the right) and dT/d(elevation) (elevation = -depth, positive up, as in the SEG-Y file), in ms/m, of the path named in the path column (D-019); layer slowness times the direction of the last ray segment, its departure point refined between nodes",
+          "slowness_error_estimate_ms_per_m: at most 0.000001 per component (|p(1 m) - p(2 m)|); design tolerance 0.0005 ms/m",
+          "kinks: the first-arrival time has a kink wherever the first arrival switches to another branch between neighbouring receivers, where the path column changes (direct to refracted or transmitted) and also within one kind of path (a ray transmitted through a syncline and a head wave along an anticline are both refracted); it is smooth between direct and direct along the surface. Each row's slowness is that of its own branch; a kink shows as a time difference between neighbours far from the mean of their slowness times their separation",
+          "first arrivals by path: 102 direct along the surface; 90 direct; 9 refracted through layer 'sediment'",
+          "waveform_onset_ms: first time |vertical velocity| exceeds 2% of its peak within 1/f0 of first_break_ms, on the raw SPECFEM2D seismogram (Q-009, provisional)",
+          "created 2026-12-19T06:28:13+00:00 by app commit 800814c431fe"
+        ]
+      },
+      "join": {
+        "follows_the_format": true,
+        "n_traces_with_time": 201,
+        "rows_without_trace": [],
+        "traces_without_row": [],
+        "live_traces_without_time": [],
+        "dead_traces_with_time": [
+          40,
+          150,
+          151,
+          170,
+          171,
+          172,
+          173,
+          174
+        ]
+      },
+      "errors": []
+    }
+  }
+}

@@ -1,7 +1,7 @@
 # Project Status
 
-**Updated:** 2026-12-19 · **Active milestone:** M5, Single-trace onset detection (next task: build
-and run `single_trace_onset`)
+**Updated:** 2026-12-19 · **Active milestone:** M5, Single-trace onset detection (next task: the
+rerun of `single_trace_onset` with the one-sided likelihood, R-009)
 
 This is the only file that records milestone progress and what has been validated. The
 milestones and phases follow Research Plan V5 §17, as changed by [R-002](docs/decisions/R-002-no-eikonal-no-synthetic-generation.md) (no eikonal
@@ -74,8 +74,17 @@ same commit as the work it describes.
   gather reads, and every reference file joins without a mismatch. Every M4 criterion now links
   to evidence.
 - **Now:** M5, Single-trace onset detection: the first picker, scored against the reference
-  files. The owner approved the [`single_trace_onset` design](docs/experiments/single_trace_onset/README.md). Its noisy and dead-trace
-  copies of the two minimum-phase gathers are requested from forward-modelling-seismic.
+  files.
+  - The first run of [`single_trace_onset`](docs/experiments/single_trace_onset/README.md#results)
+    is reported (run `20261219-135024-baseline`, commit `20c6507`), and every M5 criterion links
+    to evidence.
+  - QC flags exactly the muted traces. On the clean minimum-phase gathers the picks come 11 to
+    14 ms early without a filter (median signed error).
+  - Under noise, at every level from 20 to 0 dB, the median pick is 176 to 273 ms late.
+  - The worst errors are near the shot, where the likelihood as designed also fits a variance
+    decrease. On the owner's request ("correct it"), $\Lambda$ now allows only a rise in
+    variance, as V5 §5's $H_1$ states ([R-009](docs/decisions/R-009-one-sided-onset-likelihood.md)).
+    A rerun of all 13 gathers will replace this run as M5's record.
 - **Data on hand (local, not committed):**
   - `data/synthetic/flat_two_layer_minimum_phase/`, a flat forward-modelling gather with
     closed-form reference first breaks;
@@ -83,9 +92,12 @@ same commit as the work it describes.
     forward-modelling Phase 11 solver, with the slowness and path columns of its format 2
     (commit `800814c`);
   - `data/synthetic/topo_dip_undulating_minimum_phase/`, the same model with a minimum-phase
-    wavelet (R-007), from forward-modelling run `topo_dip_undulating_minimum_phase-20261219-132758`.
+    wavelet (R-007), from forward-modelling run `topo_dip_undulating_minimum_phase-20261219-132758`;
+  - ten processed copies of the two minimum-phase gathers, from forward-modelling-seismic's
+    export: noise at 20, 10, 5 and 0 dB, and one with eight dead channels, for each gather.
 
-  All three are registered in [`data/catalog.yaml`](data/catalog.yaml), with their hashes.
+  All 13 are registered in [`data/catalog.yaml`](data/catalog.yaml), with their hashes, and
+  `dataset_check` run `20261219-135023-baseline` checks them.
 - **Blocked:** accuracy metrics on real gathers wait for reference first-break files (Q-002).
 
 ## Milestones
@@ -250,20 +262,29 @@ same commit as the work it describes.
 
 ### M5: Single-trace onset detection
 
-- **Status:** In progress.
+- **Status:** In progress: criteria met, awaiting review. The owner asked for the near-shot
+  misses to be corrected, so [R-009](docs/decisions/R-009-one-sided-onset-likelihood.md) changes the likelihood. The review waits for
+  the rerun, which replaces the evidence below.
 - **Objective:** the Gaussian variance-change onset likelihood $\Lambda_{\text{single},j}(t)$
   (V5 §5), with filtering, envelope and trace QC.
 - **Deliverables:** `preprocessing/filtering.py`, `trace_qc.py`; `likelihood/single_trace.py`;
   `evaluation/accuracy.py`, `coverage.py`; `configs/baseline.yaml`. `envelope.py` moved to M7
   ([design](docs/experiments/single_trace_onset/README.md#design-choices-for-the-owner), choice 6).
 - **Acceptance criteria:**
-  - [ ] Unit test: on a trace with a known variance change, the likelihood peaks at that change.
-  - [ ] Trace QC flags dead traces (SEG-Y trace ID 2, all-zero or flat traces), checked against
-    known dead traces.
-  - [ ] On provided gathers with reference times, the onset error (MAE, share within 1 and 2
+  - [x] Unit test: on a trace with a known variance change, the likelihood peaks at that change.
+    `tests/test_single_trace.py::test_peaks_at_a_known_variance_change`, commit `20c6507`.
+  - [x] Trace QC flags dead traces (SEG-Y trace ID 2, all-zero or flat traces), checked against
+    known dead traces. `tests/test_trace_qc.py`, and the run's check `qc_matches_known_dead`:
+    8 of 8 on each dead-trace copy, none elsewhere.
+  - [x] On provided gathers with reference times, the onset error (MAE, share within 1 and 2
     samples) is reported per scenario and noise level.
+    [Results](docs/experiments/single_trace_onset/README.md#results).
 - **Experiments and docs:** [single_trace_onset](docs/experiments/single_trace_onset/README.md) (design approved 2026-12-19).
-- **Evidence:** none yet.
+- **Evidence:** run [`20261219-135024-baseline`](docs/experiments/single_trace_onset/evidence/20261219-135024-baseline/),
+  from commit `20c6507` with a clean tree.
+- **Outstanding issues:** the rerun under R-009. The single-trace picker misses weak first
+  arrivals under noise and picks later, stronger phases; preferring the first arrival is M6's
+  task.
 
 ### M6: First-arrival preference
 
@@ -371,7 +392,7 @@ same commit as the work it describes.
 
 | ID | Question | Blocks | Resolved by |
 |---|---|---|---|
-| Q-002 | Reference first-break files for the provided gathers ([format](data/README.md#reference-first-break-times)). Synthetic gathers: forward-modelling-seismic writes `<gather>.firstbreaks.csv`, with closed-form times on flat models (its D-016) and its Phase 11 travel-time solver on non-flat ones, now with the slowness and path columns of its format 2 (commit `800814c`). A minimum-phase version of `topo_dip_undulating` is requested ([R-007](docs/decisions/R-007-reference-instant-minimum-phase.md)). Real gathers: no source yet. | Accuracy metrics in M5–M11 on non-flat and real gathers | forward-modelling-seismic (the minimum-phase gather); the owner (real) |
+| Q-002 | Reference first-break files for the provided gathers ([format](data/README.md#reference-first-break-times)). Synthetic gathers: forward-modelling-seismic writes `<gather>.firstbreaks.csv`, with closed-form times on flat models (its D-016) and its Phase 11 travel-time solver on non-flat ones, now with the slowness and path columns of its format 2 (commit `800814c`). The minimum-phase version of `topo_dip_undulating` was delivered ([R-007](docs/decisions/R-007-reference-instant-minimum-phase.md)). Real gathers: no source yet. | Accuracy metrics on real gathers in M5–M11 | The owner (real gathers) |
 | Q-003 | SEG-Y files with several shots: group traces by field record number | Real data (M11) | The owner, once the real-data format is known |
 | Q-005 | How the V5 §9.4 gap-dependent tolerances apply under Option A, where every transition links adjacent receivers | M8 | M8 design |
 | Q-006 | Which branch a receiver at zero horizontal offset from the shot belongs to. For now it belongs to neither (`io/geometry.py`, `at_source`). The provided flat gather has one (receiver 21). Proposal: it starts both branches as their first receiver, and M8 decides how its two picks are merged. | M8 | M8 design |
@@ -390,6 +411,7 @@ same commit as the work it describes.
 | [R-006](docs/decisions/R-006-vertical-slowness-model-c3b.md) The vertical-slowness model is C3b (Q-001) | Research | The three promoted `crossover` runs ([report](docs/experiments/crossover/README.md)) | 2026-12-19 |
 | [R-007](docs/decisions/R-007-reference-instant-minimum-phase.md) Picks are scored against the kinematic time, on minimum-phase gathers (Q-004) | Research | Owner decision; the lags measured in forward-modelling-seismic's D-016 and Q-009 | 2026-12-19 |
 | [R-008](docs/decisions/R-008-dataset-splits.md) Every gather on hand is for development; one model, one split | Research | Owner decision ([dataset_check design](docs/experiments/dataset_check/README.md)) | 2026-12-19 |
+| [R-009](docs/decisions/R-009-one-sided-onset-likelihood.md) The single-trace onset likelihood allows only a rise in variance (Q-008) | Research | Owner request ("correct it"); run [`20261219-135024-baseline`](docs/experiments/single_trace_onset/evidence/20261219-135024-baseline/) and its [results](docs/experiments/single_trace_onset/README.md#results) | 2026-12-19 |
 
 ## Status history
 
@@ -408,3 +430,4 @@ same commit as the work it describes.
 | 2026-12-19 | M4 | In progress → In progress: criteria met, awaiting review | [dataset_check results](docs/experiments/dataset_check/README.md#results), run `20261219-133739-baseline` (commit `51b7726`) |
 | 2026-12-19 | M4 | In progress → Completed: approved by the owner in chat ("Approve M4") | [dataset_check results](docs/experiments/dataset_check/README.md#results), commit `51b7726` |
 | 2026-12-19 | M5 | Not started → In progress | The [`single_trace_onset` design](docs/experiments/single_trace_onset/README.md) (this update) |
+| 2026-12-19 | M5 | In progress → In progress: criteria met, awaiting review | [single_trace_onset results](docs/experiments/single_trace_onset/README.md#results), run `20261219-135024-baseline` (commit `20c6507`) |

@@ -149,6 +149,8 @@ and wavelet. No figures.
 
 ## Results
 
+*Superseded by run `20261219-135023-baseline`; see [Rerun after the M5 copies](#rerun-after-the-m5-copies).*
+
 **Evidence:** run [`20261219-133739-baseline`](evidence/20261219-133739-baseline/), from commit `51b7726` with a clean working
 tree (macOS). Every number below is in its `metrics.json`. It covers the three gathers of
 `data/catalog.yaml`, the minimum-phase `topo_dip_undulating` included (design choice 4).
@@ -180,6 +182,18 @@ tree (macOS). Every number below is in its `metrics.json`. It covers the three g
    traces each and no dead traces. So does the minimum-phase gather that arrived later.
 2. **Met.** Every reference file has one row per trace, a time on every trace, and no row
    outside its gather.
+
+### Rerun after the M5 copies
+
+**Evidence:** run [`20261219-135023-baseline`](evidence/20261219-135023-baseline/), from commit
+`20c6507` with a clean tree. It supersedes run `20261219-133739-baseline` (design choice 3),
+after M5 added ten processed copies to the catalogue.
+
+- **All three checks pass** for all 13 gathers. All 13 are in the development split: 6 flat and 7
+  undulating; 12 minimum phase and 1 zero phase.
+- **The dead-trace copies have 193 live traces each.** Their join reports the 8 muted traces as
+  "dead traces with a time", as expected: the clean reference file applies to every trace. Every
+  other gather has 201 live traces and no mismatch.
 
 ## Conclusions and decisions
 

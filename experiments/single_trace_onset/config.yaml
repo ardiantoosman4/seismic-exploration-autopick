@@ -1,6 +1,7 @@
 # single_trace_onset: design approved 2026-12-19 (docs/experiments/single_trace_onset/README.md).
+# Deviation 1 (R-009): the one-sided likelihood; run 20261219-135024-baseline used the two-sided one.
 # Gathers by catalogue ID (data/catalog.yaml); all are in the development split (R-008).
-label: baseline
+label: deviation1
 catalog: data/catalog.yaml
 picker: configs/baseline.yaml
 tolerance_ms: 5.0              # V5 §14.1 "predefined time tolerance" (design choice 3)

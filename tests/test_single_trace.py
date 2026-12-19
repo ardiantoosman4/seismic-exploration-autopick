@@ -1,4 +1,4 @@
-"""Single-trace onset log-likelihood ratio (V5 §5; M5 criterion 1)."""
+"""Single-trace onset log-likelihood ratio (V5 §5, R-009; M5 criterion 1)."""
 
 from __future__ import annotations
 
@@ -51,3 +51,27 @@ def test_a_gather_is_each_of_its_traces() -> None:
 def test_bad_parameters_are_refused(min_segment: int, floor: float) -> None:
     with pytest.raises(ValueError):
         onset_llr(np.ones(20), min_segment, floor)
+
+
+def test_a_fall_in_variance_scores_zero() -> None:
+    """R-009: H_1 allows only a rise in variance."""
+    trace = np.array([2.0, -3.0, 2.5, -2.0, 0.1, -0.2, 0.1, 0.05])
+    llr = onset_llr(trace, min_segment=2, variance_floor_relative=1e-12)
+    assert llr[4] == 0.0 and np.nanmin(llr) >= 0.0
+
+
+def test_strong_early_energy_and_a_quiet_tail_pick_the_onset() -> None:
+    """The near-shot failure of run 20261219-135024-baseline, on a synthetic trace."""
+    rng = np.random.default_rng(5)
+    quiet, burst, tail = 100, 150, 1000
+    trace = np.concatenate(
+        [rng.normal(0, 1e-3, quiet), rng.normal(0, 1.0, burst), rng.normal(0, 1e-2, tail)]
+    )
+    llr = onset_llr(trace, min_segment=20, variance_floor_relative=1e-12)
+    assert abs(int(best_onset(llr)[0]) - quiet) <= 3
+
+
+def test_a_trace_that_only_gets_quieter_has_no_onset() -> None:
+    trace = np.concatenate([np.full(50, 5.0), np.full(50, 1.0)]) * np.tile([1.0, -1.0], 50)
+    llr = onset_llr(trace, min_segment=5, variance_floor_relative=1e-12)
+    assert np.nanmax(llr) == 0.0 and best_onset(llr)[0] == -1
